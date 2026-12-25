@@ -1,0 +1,277 @@
+import { signal } from "@preact/signals";
+
+import type { TerminalMessage, TerminalRequest } from "@/host/contract";
+import { hostInit } from "@/host/init";
+import { host, openTerminalSocket } from "@/host/transport";
+import { preferences } from "@/webview/lib/preferences";
+import { MAC } from "@/webview/utils/keys";
+
+const RETRY_MS = 1000;
+const RETRIES = 5;
+/** 이보다 빨리 실패한 셸은 까닭을 볼 수 있게 남긴다. */
+const EARLY_MS = 3000;
+
+const DARK = {
+  background: "#181818",
+  foreground: "#cccccc",
+  cursor: "#cccccc",
+  selectionBackground: "#264f78",
+  black: "#000000",
+  red: "#cd3131",
+  green: "#0dbc79",
+  yellow: "#e5e510",
+  blue: "#2472c8",
+  magenta: "#bc3fbc",
+  cyan: "#11a8cd",
+  white: "#e5e5e5",
+  brightBlack: "#666666",
+  brightRed: "#f14c4c",
+  brightGreen: "#23d18b",
+  brightYellow: "#f5f543",
+  brightBlue: "#3b8eea",
+  brightMagenta: "#d670d6",
+  brightCyan: "#29b8db",
+  brightWhite: "#e5e5e5"
+};
+
+const LIGHT = {
+  background: "#f8f8f8",
+  foreground: "#3b3b3b",
+  cursor: "#3b3b3b",
+  selectionBackground: "#add6ff",
+  black: "#000000",
+  red: "#cd3131",
+  green: "#107c10",
+  yellow: "#949800",
+  blue: "#0451a5",
+  magenta: "#bc05bc",
+  cyan: "#0598bc",
+  white: "#555555",
+  brightBlack: "#666666",
+  brightRed: "#cd3131",
+  brightGreen: "#14ce14",
+  brightYellow: "#b5ba00",
+  brightBlue: "#0451a5",
+  brightMagenta: "#bc05bc",
+  brightCyan: "#0598bc",
+  brightWhite: "#a5a5a5"
+};
+
+const rootStyle = () => getComputedStyle(document.documentElement);
+const theme = () => (rootStyle().colorScheme === "light" ? LIGHT : DARK);
+
+let loading: Promise<void> | undefined;
+
+async function loadXterm() {
+  loading ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/terminal.js";
+    script.integrity = TERMINAL_INTEGRITY;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(window.l10n.terminalLost));
+    document.head.append(script);
+  });
+  await loading;
+  return window.xterm!;
+}
+
+type ViewOptions = {
+  /** 이미 떠 있는 셸이면 그 id */
+  id?: string;
+  repo: string;
+  shell: string;
+  /** 셸에 잇는 주소에 함께 싣는 값. 호스트가 띄울 것을 고르는 데 쓴다 */
+  launch?: Record<string, string>;
+  onEnd: () => void;
+};
+
+export type TerminalView = Awaited<ReturnType<typeof createTerminalView>>;
+
+let nextKey = 1;
+
+/** 셸 하나와 이어진 xterm 화면 */
+export async function createTerminalView({ id, repo, shell, launch, onEnd }: ViewOptions) {
+  const { Terminal, FitAddon, Unicode11Addon, WebLinksAddon } = await loadXterm();
+  const { shells = [], windowsBuild } = hostInit().terminal ?? {};
+  const title = signal("");
+  const element = document.createElement("div");
+  element.className = "h-full";
+
+  const term = new Terminal({
+    allowProposedApi: true,
+    cursorBlink: true,
+    fontFamily: rootStyle().getPropertyValue("--vscode-editor-font-family"),
+    fontSize: 13,
+    scrollback: 10_000,
+    minimumContrastRatio: 4.5,
+    theme: theme(),
+    ...(windowsBuild !== undefined && {
+      windowsPty: { backend: "conpty", buildNumber: windowsBuild }
+    })
+  });
+  const fitAddon = new FitAddon();
+  term.loadAddon(fitAddon);
+  term.loadAddon(new Unicode11Addon());
+  term.loadAddon(
+    new WebLinksAddon((event, address) => {
+      if (event.ctrlKey || event.metaKey) {
+        window.open(address, "_blank", "noopener");
+      }
+    })
+  );
+  term.unicode.activeVersion = "11";
+
+  let socket: WebSocket | undefined;
+  let startedAt = 0;
+  let retries = 0;
+  let disposed = false;
+  /** 지난 출력을 다시 그리는 동안에는 그 안의 물음에 답하지 않는다. */
+  let replaying = false;
+
+  function send(request: TerminalRequest) {
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify(request));
+    }
+  }
+
+  const sendSize = () => send({ type: "resize", cols: term.cols, rows: term.rows });
+  const notice = (text: string) => term.write(`\r\n\x1b[33m${text}\x1b[0m\r\n`);
+
+  /** 연결이 끝나는 소식이면 `true` */
+  function receive(message: TerminalMessage) {
+    switch (message.type) {
+      case "ready":
+        id = message.id;
+        startedAt ||= Date.now();
+        retries = 0;
+        term.reset();
+        replaying = true;
+        term.write(message.replay, () => (replaying = false));
+        sendSize();
+        return false;
+      case "data":
+        term.write(message.data, () => send({ type: "ack", count: message.data.length }));
+        return false;
+      case "exit":
+        if (message.code !== 0 && Date.now() - startedAt < EARLY_MS) {
+          notice(window.l10n.terminalExited.replace("{0}", String(message.code)));
+        } else {
+          onEnd();
+        }
+        return true;
+      case "gone":
+        onEnd();
+        return true;
+      case "moved":
+        notice(window.l10n.terminalMoved);
+        return true;
+      case "failed":
+        notice(window.l10n.terminalFailed.replace("{0}", message.error));
+        return true;
+    }
+  }
+
+  function connect() {
+    const size = { cols: String(term.cols), rows: String(term.rows) };
+    const current = openTerminalSocket(
+      id === undefined ? { repo, shell, ...launch, ...size } : { id }
+    );
+    let ended = false;
+    socket = current;
+    current.onmessage = ({ data }) => {
+      if (!disposed) {
+        ended = receive(JSON.parse(data)) || ended;
+      }
+    };
+    current.onclose = () => {
+      if (ended || disposed) {
+        return;
+      }
+      if (retries++ < RETRIES) {
+        setTimeout(() => !disposed && connect(), RETRY_MS);
+      } else {
+        notice(window.l10n.terminalLost);
+      }
+    };
+  }
+
+  async function copySelection() {
+    const text = term.getSelection();
+    if (text !== "") {
+      await navigator.clipboard.writeText(text).catch(() => host.call("copy", text));
+    }
+  }
+
+  term.onData((data) => {
+    if (!replaying) {
+      send({ type: "input", data });
+    }
+  });
+  term.onResize(sendSize);
+  term.onTitleChange((next) => (title.value = next));
+
+  /** `false` 면 셸에 보내지 않고 브라우저와 창의 단축키에 맡긴다. */
+  term.attachCustomKeyEventHandler((event) => {
+    if (!event.ctrlKey || event.altKey || event.metaKey) {
+      return true;
+    }
+    if (event.code === "Backquote" || event.key === "Tab") {
+      return false;
+    }
+    if (MAC) {
+      return true;
+    }
+    if (event.code === "KeyC" && (event.shiftKey || term.hasSelection())) {
+      if (event.type === "keydown") {
+        event.preventDefault();
+        void copySelection();
+        term.clearSelection();
+      }
+      return false;
+    }
+    return event.code !== "KeyV";
+  });
+
+  element.addEventListener("mousedown", ({ button }) => {
+    if (button === 0 && preferences.terminalCopyOnSelect.value) {
+      document.addEventListener("mouseup", () => setTimeout(copySelection), { once: true });
+    }
+  });
+
+  element.addEventListener("contextmenu", async (event) => {
+    event.preventDefault();
+    if (term.hasSelection()) {
+      await copySelection();
+      term.clearSelection();
+    } else {
+      term.paste(await host.call("paste", null));
+    }
+  });
+
+  return {
+    key: nextKey++,
+    name: shells.find((entry) => entry.id === shell)?.name ?? shell,
+    repo,
+    title,
+    mount(box: HTMLElement) {
+      box.append(element);
+      term.open(element);
+      this.fit();
+      connect();
+    },
+    /** 숨어 있을 때는 크기를 바꾸지 않는다. */
+    fit() {
+      if (element.clientWidth > 0 && element.clientHeight > 0) {
+        fitAddon.fit();
+      }
+    },
+    focus: () => term.focus(),
+    retheme: () => (term.options.theme = theme()),
+    dispose() {
+      disposed = true;
+      send({ type: "kill" });
+      term.dispose();
+      element.remove();
+    }
+  };
+}

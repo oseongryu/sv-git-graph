@@ -1,0 +1,3 @@
+#!/bin/sh
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+exec node "$(dirname "$0")/../server/cli.mjs" open "${1:-.}"

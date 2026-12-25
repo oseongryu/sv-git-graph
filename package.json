@@ -1,0 +1,43 @@
+{
+  "name": "sv-git-graph",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Commit graph in the style of Git Graph for VS Code, with a local viewer",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "git-graph": "./server/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p .",
+    "open": "node server/cli.mjs open",
+    "claude": "node server/cli.mjs claude",
+    "status": "node scripts/manage.mjs status",
+    "install:intellij": "node scripts/manage.mjs install",
+    "uninstall:intellij": "node scripts/manage.mjs uninstall",
+    "cleanup": "node scripts/manage.mjs cleanup"
+  },
+  "devDependencies": {
+    "@preact/signals": "^2.11.1",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-unicode11": "^0.9.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.13.0",
+    "postcss": "^8.5.26",
+    "preact": "^10.29.8",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1",
+    "node-pty": "^1.1.0",
+    "ws": "^8.23.4"
+  }
+}

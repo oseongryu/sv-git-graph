@@ -1,0 +1,140 @@
+:root {
+  color-scheme: dark;
+  --vscode-font-family: "Segoe WPC", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+  --vscode-editor-font-family: Consolas, "D2Coding", Menlo, "Malgun Gothic", monospace;
+  --vscode-foreground: #cccccc;
+  --vscode-focusBorder: #0078d4;
+  --vscode-editor-background: #1f1f1f;
+  --vscode-editorGroupHeader-tabsBackground: #181818;
+  --vscode-tab-inactiveForeground: #9d9d9d;
+  --vscode-widget-shadow: #0000005c;
+  --vscode-scrollbar-shadow: #000000;
+  --vscode-button-background: #0078d4;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: #026ec1;
+  --vscode-checkbox-background: #313131;
+  --vscode-checkbox-border: #3c3c3c;
+  --vscode-dropdown-background: #313131;
+  --vscode-dropdown-border: #3c3c3c;
+  --vscode-dropdown-foreground: #cccccc;
+  --vscode-input-background: #313131;
+  --vscode-input-foreground: #cccccc;
+  --vscode-list-activeSelectionBackground: #04395e;
+  --vscode-list-activeSelectionForeground: #ffffff;
+  --vscode-list-hoverBackground: #2a2d2e;
+  --vscode-list-inactiveSelectionBackground: #37373d;
+  --vscode-menu-background: #1f1f1f;
+  --vscode-menu-foreground: #cccccc;
+  --vscode-menu-selectionBackground: #0078d4;
+  --vscode-menu-selectionForeground: #ffffff;
+  --vscode-gitDecoration-addedResourceForeground: #81b88b;
+  --vscode-gitDecoration-modifiedResourceForeground: #e2c08d;
+  --vscode-gitDecoration-deletedResourceForeground: #c74e39;
+  --vscode-diffEditor-insertedLineBackground: #9bb95533;
+  --vscode-diffEditor-insertedTextBackground: #9ccc2c33;
+  --vscode-diffEditor-removedLineBackground: #ff000033;
+  --vscode-diffEditor-removedTextBackground: #ff000033;
+  --vscode-merge-currentContentBackground: #40c8ae33;
+  --vscode-merge-currentHeaderBackground: #40c8ae80;
+  --vscode-merge-incomingContentBackground: #40a6ff33;
+  --vscode-merge-incomingHeaderBackground: #40a6ff80;
+  --code-keyword: #569cd6;
+  --code-type: #4ec9b0;
+  --code-function: #dcdcaa;
+  --code-variable: #9cdcfe;
+  --code-string: #ce9178;
+  --code-number: #b5cea8;
+  --code-comment: #6a9955;
+  --code-regexp: #d16969;
+  --code-tag: #569cd6;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --vscode-foreground: #3b3b3b;
+    --vscode-focusBorder: #005fb8;
+    --vscode-editor-background: #ffffff;
+    --vscode-editorGroupHeader-tabsBackground: #f8f8f8;
+    --vscode-tab-inactiveForeground: #616161;
+    --vscode-widget-shadow: #00000029;
+    --vscode-scrollbar-shadow: #dddddd;
+    --vscode-button-background: #005fb8;
+    --vscode-button-foreground: #ffffff;
+    --vscode-button-hoverBackground: #0258a8;
+    --vscode-checkbox-background: #f8f8f8;
+    --vscode-checkbox-border: #cecece;
+    --vscode-dropdown-background: #ffffff;
+    --vscode-dropdown-border: #cecece;
+    --vscode-dropdown-foreground: #3b3b3b;
+    --vscode-input-background: #ffffff;
+    --vscode-input-foreground: #3b3b3b;
+    --vscode-list-activeSelectionBackground: #e8e8e8;
+    --vscode-list-activeSelectionForeground: #000000;
+    --vscode-list-hoverBackground: #f2f2f2;
+    --vscode-list-inactiveSelectionBackground: #e4e6f1;
+    --vscode-menu-background: #ffffff;
+    --vscode-menu-foreground: #3b3b3b;
+    --vscode-menu-selectionBackground: #005fb8;
+    --vscode-menu-selectionForeground: #ffffff;
+    --vscode-gitDecoration-addedResourceForeground: #587c0c;
+    --vscode-gitDecoration-modifiedResourceForeground: #895503;
+    --vscode-gitDecoration-deletedResourceForeground: #ad0707;
+    --code-keyword: #0000ff;
+    --code-type: #267f99;
+    --code-function: #795e26;
+    --code-variable: #001080;
+    --code-string: #a31515;
+    --code-number: #098658;
+    --code-comment: #008000;
+    --code-regexp: #811f3f;
+    --code-tag: #800000;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --vscode-foreground: #3b3b3b;
+  --vscode-focusBorder: #005fb8;
+  --vscode-editor-background: #ffffff;
+  --vscode-editorGroupHeader-tabsBackground: #f8f8f8;
+  --vscode-tab-inactiveForeground: #616161;
+  --vscode-widget-shadow: #00000029;
+  --vscode-scrollbar-shadow: #dddddd;
+  --vscode-button-background: #005fb8;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: #0258a8;
+  --vscode-checkbox-background: #f8f8f8;
+  --vscode-checkbox-border: #cecece;
+  --vscode-dropdown-background: #ffffff;
+  --vscode-dropdown-border: #cecece;
+  --vscode-dropdown-foreground: #3b3b3b;
+  --vscode-input-background: #ffffff;
+  --vscode-input-foreground: #3b3b3b;
+  --vscode-list-activeSelectionBackground: #e8e8e8;
+  --vscode-list-activeSelectionForeground: #000000;
+  --vscode-list-hoverBackground: #f2f2f2;
+  --vscode-list-inactiveSelectionBackground: #e4e6f1;
+  --vscode-menu-background: #ffffff;
+  --vscode-menu-foreground: #3b3b3b;
+  --vscode-menu-selectionBackground: #005fb8;
+  --vscode-menu-selectionForeground: #ffffff;
+  --vscode-gitDecoration-addedResourceForeground: #587c0c;
+  --vscode-gitDecoration-modifiedResourceForeground: #895503;
+  --vscode-gitDecoration-deletedResourceForeground: #ad0707;
+  --code-keyword: #0000ff;
+  --code-type: #267f99;
+  --code-function: #795e26;
+  --code-variable: #001080;
+  --code-string: #a31515;
+  --code-number: #098658;
+  --code-comment: #008000;
+  --code-regexp: #811f3f;
+  --code-tag: #800000;
+}
+
+body {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-size: 13px;
+}

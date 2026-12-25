@@ -1,0 +1,67 @@
+{
+  "add": { "flags": [], "pathsOnly": true },
+  "branch": { "flags": ["-d", "-D", "-m"], "args": ["^[^-].*$", "^[^-].*$"] },
+  "checkout": { "flags": ["-b", "--ours", "--theirs"], "args": ["^[^-].*$", "^[^-].*$"] },
+  "cherry-pick": {
+    "flags": ["--abort", "--continue", "--skip", "-x", "--no-commit"],
+    "pairs": { "-m": "^[0-9]+$" },
+    "args": ["^[0-9a-f]{4,64}$"]
+  },
+  "clean": { "flags": ["-f", "-d"], "args": [] },
+  "commit": { "flags": ["--no-edit", "--cleanup=strip", "--amend"], "pairs": { "-m": "^[\\s\\S]*$" }, "args": [] },
+  "diff": {
+    "flags": ["--no-color", "--no-ext-diff", "--no-textconv", "--find-renames", "--ignore-all-space", "--raw", "--numstat", "-z", "--cached", "--diff-filter=AMDRT"],
+    "values": { "--unified": "^[0-9]+$" },
+    "args": ["^(?:[0-9a-f]{4,64}|HEAD)$", "^[0-9a-f]{4,64}$"]
+  },
+  "fetch": {
+    "flags": ["--all", "--prune", "--prune-tags", "--force"],
+    "args": ["^[A-Za-z0-9][A-Za-z0-9._-]*$", "^refs/heads/[^:+]+:refs/heads/[^:+]+$"]
+  },
+  "for-each-ref": {
+    "flags": ["--sort=refname"],
+    "values": { "--format": "^.*$" },
+    "args": ["^refs/(?:heads|remotes|tags/[^*?\\[]+)$", "^refs/remotes$"]
+  },
+  "init": { "flags": [], "args": [] },
+  "log": {
+    "flags": ["--date-order", "--branches", "--tags", "--remotes"],
+    "values": { "--max-count": "^[0-9]+$", "--format": "^.*$" },
+    "more": "^[^-].*$"
+  },
+  "ls-files": { "flags": ["-u", "-z", "--others", "--exclude-standard"], "args": [] },
+  "merge": { "flags": ["--no-edit", "--no-ff", "--squash", "--no-commit", "--abort"], "args": ["^[^-].*$"] },
+  "pull": {
+    "flags": ["--no-edit", "--no-rebase", "--rebase", "--ff", "--no-ff", "--ff-only", "--squash"],
+    "args": ["^[A-Za-z0-9][A-Za-z0-9._-]*$", "^refs/heads/[^:+]+$"]
+  },
+  "push": {
+    "flags": ["--set-upstream", "--force-with-lease", "--force", "--delete"],
+    "args": ["^[A-Za-z0-9][A-Za-z0-9._-]*$", "^refs/(?:heads|tags)/[^:+]+$"]
+  },
+  "rebase": {
+    "flags": ["--abort", "--continue", "--skip", "--ignore-date"],
+    "values": { "--onto": "^[0-9a-f]{4,64}\\^$" },
+    "args": ["^[^-].*$"]
+  },
+  "remote": { "flags": [], "args": [] },
+  "reset": { "flags": ["-q", "--soft", "--mixed", "--hard"], "args": ["^(?:[0-9a-f]{4,64}|HEAD)$"] },
+  "rev-parse": { "flags": ["-q", "--verify"], "args": ["^(?:MERGE|CHERRY_PICK|REVERT|REBASE)_HEAD$"] },
+  "revert": {
+    "flags": ["--no-edit", "--abort", "--continue", "--skip"],
+    "pairs": { "-m": "^[0-9]+$" },
+    "args": ["^[0-9a-f]{4,64}$"]
+  },
+  "rm": { "flags": ["-q", "-f", "--cached"], "pathsOnly": true },
+  "show": { "flags": ["--quiet"], "values": { "--format": "^.*$" }, "args": ["^[0-9a-f]{4,64}$"] },
+  "show-ref": { "flags": ["--heads", "--tags", "-d", "--head"], "args": [] },
+  "stash": {
+    "flags": ["-z", "--include-untracked", "--index"],
+    "values": { "--format": "^.*$" },
+    "pairs": { "-m": "^[\\s\\S]*$" },
+    "args": ["^(?:list|push|apply|pop|drop|branch)$", "^[^-].*$", "^stash@\\{[0-9]+\\}$"]
+  },
+  "status": { "flags": ["--porcelain=v2", "--branch", "-z", "--untracked-files=all"], "args": [] },
+  "symbolic-ref": { "flags": ["-q", "--short"], "args": ["^HEAD$"] },
+  "tag": { "flags": ["-a", "-d"], "pairs": { "-m": "^[\\s\\S]*$" }, "args": ["^[^-].*$", "^[0-9a-f]{4,64}$"] }
+}

@@ -1,0 +1,5 @@
+@layer theme, base, components, utilities;
+
+/* `source()` limits class scanning to this folder, instead of the whole repo. */
+@import "tailwindcss" source("./");
+@import "./tokens.css";
