@@ -5,6 +5,9 @@ import { host } from "@/host/transport";
 import type { Preferences } from "@/types";
 import { hostError } from "@/webview/lib/stores";
 
+export const FONT_SIZES = ["11", "12", "13", "14", "15", "16"];
+export const TERMINAL_FONT_SIZES = ["10", "11", "12", "13", "14", "15", "16", "18", "20"];
+
 const DEFAULTS: Preferences = {
   diffTool: "",
   diffToolPath: "",
@@ -28,11 +31,13 @@ const DEFAULTS: Preferences = {
   fetchAndPrune: false,
   theme: "auto",
   locale: "auto",
+  fontSize: "13",
   scmOpen: true,
   scmWidth: 300,
   terminalHeight: 0.35,
   terminalShell: "",
   terminalCopyOnSelect: true,
+  terminalFontSize: "13",
   windowPlace: "last",
   windowMonitor: "",
   windowSize: "80",
@@ -51,6 +56,8 @@ const CHOICES: Partial<Record<keyof Preferences, readonly unknown[]>> = {
   dateFormat: ["Date & Time", "Date Only", "Relative"],
   theme: ["auto", "dark", "light"],
   locale: ["auto", "ko", "en"],
+  fontSize: FONT_SIZES,
+  terminalFontSize: TERMINAL_FONT_SIZES,
   windowPlace: ["last", "center", "left", "right", "max", "fixed"],
   claudeSort: ["recent", "size", "name"],
   claudeTerminalPlace: ["tab", "bottom"]
@@ -88,6 +95,9 @@ export function initPreferences(saved: Partial<Preferences>, defaults: Partial<P
   }
   assign(saved);
 }
+
+/** 다른 창이 저장한 값을 받는다. 다시 저장하지 않는다 */
+export const receivePreferences = assign;
 
 export const isModified = (key: keyof Preferences) => preferences[key].value !== DEFAULTS[key];
 

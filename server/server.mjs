@@ -241,6 +241,9 @@ const methods = {
     if (WINDOW_KEYS.some((key) => Object.hasOwn(values, key))) {
       placeNow(root.window, saved);
     }
+    for (const open of roots.values()) {
+      send(open, { event: "preferences", values });
+    }
     return true;
   }
 };

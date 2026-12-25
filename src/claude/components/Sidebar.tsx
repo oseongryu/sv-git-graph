@@ -1,5 +1,6 @@
 import type { LineIconName } from "@/webview/components/ui/LineIcon";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
+import { PanelHeader, SectionTitle } from "@/webview/components/ui/Toolbar";
 import { openContextMenu } from "@/webview/lib/overlay";
 
 import { changeKeepDays, copyText, newSession } from "../actions";
@@ -27,7 +28,7 @@ function Item({ name, icon, label, hint, count, bytes, gone = false, onMenu }: I
       type="button"
       title={hint}
       aria-current={active}
-      class={`flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-focus ${
+      class={`flex h-5.5 w-full cursor-pointer items-center gap-2 px-3 text-left outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-focus ${
         active ? "bg-row-selected" : "hover:bg-row-hover"
       } ${count === 0 ? "text-muted" : ""}`}
       onClick={() => selectView(name)}
@@ -46,7 +47,11 @@ function Item({ name, icon, label, hint, count, bytes, gone = false, onMenu }: I
 }
 
 function Heading({ children }: { children: string }) {
-  return <h2 class="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{children}</h2>;
+  return (
+    <div class="px-3 pt-3 pb-1">
+      <SectionTitle>{children}</SectionTitle>
+    </div>
+  );
 }
 
 function View({ name, icon, label, hint }: Pick<ItemProps, "name" | "icon" | "label" | "hint">) {
@@ -106,6 +111,7 @@ export function Sidebar() {
 
   return (
     <nav class="flex h-full flex-col bg-tabs">
+      <PanelHeader title={t.tabManage} />
       <div class="min-h-0 flex-1 overflow-y-auto pb-2">
         <Heading>{t.groupViews}</Heading>
         <View name="all" icon="chat" label={t.viewAll} />

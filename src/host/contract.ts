@@ -76,7 +76,9 @@ export type HostMethod = keyof HostMethods;
 export type HostEvent =
   | { event: "repo.updated"; path: string }
   | { event: "repo.rescan" }
-  | { event: "theme"; theme: HostTheme };
+  | { event: "theme"; theme: HostTheme }
+  /** 다른 창이 `savePreferences` 로 바꾼 값 */
+  | { event: "preferences"; values: Partial<Preferences> };
 
 /** 셸 → 화면 */
 export type TerminalMessage =

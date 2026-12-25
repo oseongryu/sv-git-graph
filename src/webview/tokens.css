@@ -4,8 +4,11 @@
   --default-font-family: var(--vscode-font-family);
   --default-mono-font-family: var(--vscode-editor-font-family);
 
-  /* Size of the interface text. VS Code uses it for its own views as well. */
+  /* 화면 글씨 크기. 설정에서 고른 값이 `html` 에서 덮어쓰고, 다른 크기는 여기에 비례한다. */
   --text-ui: 13px;
+  --text-xs: calc(var(--text-ui) * 12 / 13);
+  --text-lg: calc(var(--text-ui) * 18 / 13);
+  --text-xl: calc(var(--text-ui) * 20 / 13);
 
   /* Radius of a dialog, a ref label, and every other rounded panel. */
   --radius-md: 5px;

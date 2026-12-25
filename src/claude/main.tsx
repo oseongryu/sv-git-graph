@@ -3,10 +3,10 @@ import "./styles.css";
 import { render } from "preact";
 
 import { setHostInit } from "@/host/init";
-import { applyTheme } from "@/host/theme";
+import { applyTheme, watchAppearance } from "@/host/theme";
 import { host } from "@/host/transport";
 import { setHostLocale } from "@/webview/lib/locale";
-import { initPreferences, preferences } from "@/webview/lib/preferences";
+import { initPreferences, receivePreferences } from "@/webview/lib/preferences";
 
 import { listen } from "./api";
 import { App } from "./components/App";
@@ -34,12 +34,14 @@ async function main() {
   setHostInit(init);
   setHostLocale(init.config?.locale ?? navigator.language);
   initPreferences({ ...init.preferences }, { theme: init.theme ?? "auto" });
-  preferences.theme.subscribe(applyTheme);
+  watchAppearance();
   listen((event) => {
     if (event.event === "claude.updated") {
       void reload();
     } else if (event.event === "claude.progress") {
       progress.value = { done: event.done, total: event.total };
+    } else if (event.event === "preferences") {
+      receivePreferences(event.values);
     } else {
       applyTheme(event.theme);
     }

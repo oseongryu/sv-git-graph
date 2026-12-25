@@ -59,6 +59,23 @@ const LIGHT = {
 
 const rootStyle = () => getComputedStyle(document.documentElement);
 const theme = () => (rootStyle().colorScheme === "light" ? LIGHT : DARK);
+const fontSize = () => Number(preferences.terminalFontSize.value);
+
+export const shells = () => hostInit().terminal?.shells ?? [];
+export const canOpenTerminal = () => shells().length > 0;
+
+export function defaultShell() {
+  const chosen = preferences.terminalShell.value;
+  return (shells().find(({ id }) => id === chosen) ?? shells()[0])!.id;
+}
+
+/** 떠 있는 화면마다 색과 글씨 크기를 다시 맞추는 함수 */
+const restylers = new Set<() => void>();
+const restyle = () => restylers.forEach((apply) => apply());
+
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", restyle);
+new MutationObserver(restyle).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+preferences.terminalFontSize.subscribe(restyle);
 
 let loading: Promise<void> | undefined;
 
@@ -92,7 +109,7 @@ let nextKey = 1;
 /** 셸 하나와 이어진 xterm 화면 */
 export async function createTerminalView({ id, repo, shell, launch, onEnd }: ViewOptions) {
   const { Terminal, FitAddon, Unicode11Addon, WebLinksAddon } = await loadXterm();
-  const { shells = [], windowsBuild } = hostInit().terminal ?? {};
+  const { windowsBuild } = hostInit().terminal ?? {};
   const title = signal("");
   const element = document.createElement("div");
   element.className = "h-full";
@@ -101,7 +118,7 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
     allowProposedApi: true,
     cursorBlink: true,
     fontFamily: rootStyle().getPropertyValue("--vscode-editor-font-family"),
-    fontSize: 13,
+    fontSize: fontSize(),
     scrollback: 10_000,
     minimumContrastRatio: 4.5,
     theme: theme(),
@@ -120,6 +137,20 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
     })
   );
   term.unicode.activeVersion = "11";
+
+  /** 숨어 있을 때는 크기를 바꾸지 않는다. */
+  function fit() {
+    if (element.clientWidth > 0 && element.clientHeight > 0) {
+      fitAddon.fit();
+    }
+  }
+
+  function restyleView() {
+    term.options.theme = theme();
+    term.options.fontSize = fontSize();
+    fit();
+  }
+  restylers.add(restyleView);
 
   let socket: WebSocket | undefined;
   let startedAt = 0;
@@ -250,25 +281,20 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
 
   return {
     key: nextKey++,
-    name: shells.find((entry) => entry.id === shell)?.name ?? shell,
+    name: shells().find((entry) => entry.id === shell)?.name ?? shell,
     repo,
     title,
     mount(box: HTMLElement) {
       box.append(element);
       term.open(element);
-      this.fit();
+      fit();
       connect();
     },
-    /** 숨어 있을 때는 크기를 바꾸지 않는다. */
-    fit() {
-      if (element.clientWidth > 0 && element.clientHeight > 0) {
-        fitAddon.fit();
-      }
-    },
+    fit,
     focus: () => term.focus(),
-    retheme: () => (term.options.theme = theme()),
     dispose() {
       disposed = true;
+      restylers.delete(restyleView);
       send({ type: "kill" });
       term.dispose();
       element.remove();

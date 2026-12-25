@@ -41,6 +41,8 @@ export type Preferences = {
   fetchAndPrune: boolean;
   theme: ThemeChoice;
   locale: LocaleChoice;
+  /** 터미널을 뺀 화면의 글씨 크기. 픽셀 */
+  fontSize: string;
   scmOpen: boolean;
   /** 픽셀 */
   scmWidth: number;
@@ -49,6 +51,8 @@ export type Preferences = {
   /** 비어 있으면 호스트의 첫 번째 셸 */
   terminalShell: string;
   terminalCopyOnSelect: boolean;
+  /** 픽셀 */
+  terminalFontSize: string;
   windowPlace: WindowPlace;
   /** 비어 있으면 명령을 실행한 모니터 */
   windowMonitor: string;

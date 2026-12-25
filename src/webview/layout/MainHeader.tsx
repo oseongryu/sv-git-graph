@@ -3,9 +3,9 @@ import { Checkbox } from "@/webview/components/ui/Checkbox";
 import { Dropdown } from "@/webview/components/ui/Dropdown";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
+import { Toolbar } from "@/webview/components/ui/Toolbar";
 import { hostInit } from "@/host/init";
 import { host } from "@/host/transport";
-import { TOOLBAR_HEIGHT } from "@/webview/constants";
 import {
   openContextMenu,
   refresh,
@@ -101,62 +101,9 @@ export function MainHeader({ repos }: { repos: Array<GitRepo> }) {
   const noCommits = commitList.value?.length === 0 && commitHead.value === null;
 
   return (
-    <header
-      class="@container/header relative z-10 shrink-0 border-b border-line bg-editor text-ui"
-      style={`height: ${TOOLBAR_HEIGHT}px`}
-    >
-      <div class="flex h-full items-center gap-4 px-3">
-        {canUseScm() && (
-          <span class="-mx-2">
-            <IconButton
-              title={keyLabel(`${window.l10n.scm} (Ctrl+B)`)}
-              pressed={scmShown()}
-              onClick={toggleScm}
-            >
-              <LineIcon name="sidebar" />
-            </IconButton>
-          </span>
-        )}
-        {repos.length > 1 ? (
-          <Dropdown
-            label={window.l10n.repo}
-            class="max-w-56"
-            options={repos.map(repoOption)}
-            values={repoPath === undefined ? [] : [repoPath]}
-            onChange={([path]) => path !== undefined && selectRepo(path)}
-          />
-        ) : (
-          repoPath !== undefined && (
-            <button
-              type="button"
-              class="min-w-0 cursor-pointer truncate rounded-sm px-1 font-semibold hover:bg-btn-hover"
-              title={`${window.l10n.copyRepoPath}\n${repoPath}`}
-              onClick={() => copyToClipboard(window.l10n.typeRepoPath, repoPath)}
-            >
-              {repos.find((repo) => repo.path === repoPath)?.name ?? repoPath}
-            </button>
-          )
-        )}
-        {!noCommits && (
-          <>
-            <Dropdown
-              label={window.l10n.branch}
-              class="max-w-72"
-              allLabel={window.l10n.showAll}
-              options={(branchList.value ?? []).map(branchOption)}
-              values={selectedBranches.value ?? []}
-              onChange={selectBranches}
-              disabled={branchList.value === undefined}
-            />
-            <Checkbox
-              label={window.l10n.showRemoteBranches}
-              title={window.l10n.showRemoteBranches}
-              checked={showRemoteBranch.value}
-              onInput={(e) => setShowRemoteBranch(e.currentTarget.checked)}
-            />
-          </>
-        )}
-        <div class="ml-auto flex shrink-0 items-center gap-0.5">
+    <Toolbar
+      tools={
+        <>
           {remoteList.value.length > 0 && <RemoteButtons />}
           <IconButton title={window.l10n.goToHead} onClick={goToHead}>
             <LineIcon name="head" />
@@ -188,8 +135,59 @@ export function MainHeader({ repos }: { repos: Array<GitRepo> }) {
           <IconButton title={keyLabel(`${window.l10n.settings} (Ctrl+,)`)} onClick={() => openSettings()}>
             <LineIcon name="settings" />
           </IconButton>
-        </div>
-      </div>
-    </header>
+        </>
+      }
+    >
+      {canUseScm() && (
+        <span class="-mx-2">
+          <IconButton
+            title={keyLabel(`${window.l10n.scm} (Ctrl+B)`)}
+            pressed={scmShown()}
+            onClick={toggleScm}
+          >
+            <LineIcon name="sidebar" />
+          </IconButton>
+        </span>
+      )}
+      {repos.length > 1 ? (
+        <Dropdown
+          label={window.l10n.repo}
+          class="max-w-56"
+          options={repos.map(repoOption)}
+          values={repoPath === undefined ? [] : [repoPath]}
+          onChange={([path]) => path !== undefined && selectRepo(path)}
+        />
+      ) : (
+        repoPath !== undefined && (
+          <button
+            type="button"
+            class="min-w-0 cursor-pointer truncate rounded-sm px-1 font-semibold hover:bg-btn-hover"
+            title={`${window.l10n.copyRepoPath}\n${repoPath}`}
+            onClick={() => copyToClipboard(window.l10n.typeRepoPath, repoPath)}
+          >
+            {repos.find((repo) => repo.path === repoPath)?.name ?? repoPath}
+          </button>
+        )
+      )}
+      {!noCommits && (
+        <>
+          <Dropdown
+            label={window.l10n.branch}
+            class="max-w-72"
+            allLabel={window.l10n.showAll}
+            options={(branchList.value ?? []).map(branchOption)}
+            values={selectedBranches.value ?? []}
+            onChange={selectBranches}
+            disabled={branchList.value === undefined}
+          />
+          <Checkbox
+            label={window.l10n.showRemoteBranches}
+            title={window.l10n.showRemoteBranches}
+            checked={showRemoteBranch.value}
+            onInput={(e) => setShowRemoteBranch(e.currentTarget.checked)}
+          />
+        </>
+      )}
+    </Toolbar>
   );
 }

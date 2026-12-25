@@ -4,3 +4,5 @@
 @import "../webview/tokens.css";
 @source "../webview/components/ui";
 @source "../webview/components/settings";
+@source "../webview/components/terminal/TerminalFrame.tsx";
+@source "../webview/components/HostErrorBar.tsx";

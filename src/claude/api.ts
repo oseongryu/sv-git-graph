@@ -1,4 +1,5 @@
 import type { HostTheme } from "@/host/contract";
+import type { Preferences } from "@/types";
 import { host } from "@/host/transport";
 
 export type Prompt = { at: number | null; text: string };
@@ -101,7 +102,8 @@ type Methods = {
 export type ClaudeEvent =
   | { event: "claude.updated" }
   | { event: "claude.progress"; done: number; total: number }
-  | { event: "theme"; theme: HostTheme };
+  | { event: "theme"; theme: HostTheme }
+  | { event: "preferences"; values: Partial<Preferences> };
 
 export const call = host.call as unknown as <M extends keyof Methods>(
   method: M,

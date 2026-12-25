@@ -14,6 +14,7 @@ import { ContextMenu } from "./components/ui/ContextMenu";
 import { Dialog } from "./components/ui/Dialog";
 import { MainHeader } from "./layout/MainHeader";
 import { Workspace } from "./layout/Workspace";
+import { refresh } from "./lib/actions";
 import { focusInScm, focusMain } from "./lib/focus";
 import { scmShown } from "./lib/scm-panel";
 import { onShortcut } from "./lib/shortcuts";
@@ -58,7 +59,7 @@ export function App({ repos }: { repos: Array<GitRepo> }) {
         {((previewPlace.value === "tab" && tabs.value.length > 0) || settingsOpen.value) && (
           <TabBar graph />
         )}
-        <HostErrorBar />
+        <HostErrorBar onRetry={refresh} />
         <div class="flex min-h-0 flex-1 flex-col">
           <div
             class="relative flex min-h-0 flex-1 flex-col overflow-hidden"

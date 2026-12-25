@@ -32,12 +32,12 @@ import { loadFileDiff } from "@/backend/queries/loadFileDiff";
 import { tagDetails } from "@/backend/queries/tagDetails";
 import type { ActionPayload, ActionRequest } from "@/backend/types";
 import type { RequestMessage, ResponseMessage, RpcMethodMap, RpcRequest } from "@/types";
-import { initPreferences, preferences } from "@/webview/lib/preferences";
+import { initPreferences, receivePreferences } from "@/webview/lib/preferences";
 import { hostError, repoStates } from "@/webview/lib/stores";
 
 import { hostInit, setHostInit } from "./init";
 import { DEFAULT_CONFIG, settings } from "./settings";
-import { applyTheme } from "./theme";
+import { applyTheme, watchAppearance } from "./theme";
 import { host } from "./transport";
 
 type Actions = {
@@ -97,10 +97,14 @@ const rpc: { [M in keyof RpcMethodMap]: (params: never) => Promise<RpcMethodMap[
       fetchAndPrune: config.fetchAndPrune,
       theme: init.theme ?? "auto"
     });
-    preferences.theme.subscribe(applyTheme);
+    watchAppearance();
     host.listen((event) => {
       if (event.event === "theme") {
         applyTheme(event.theme);
+        return;
+      }
+      if (event.event === "preferences") {
+        receivePreferences(event.values);
         return;
       }
       const body =

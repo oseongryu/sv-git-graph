@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import { Button } from "@/webview/components/ui/Button";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
+import { SectionTitle } from "@/webview/components/ui/Toolbar";
 
 import {
   canMove,
@@ -33,7 +34,9 @@ const PROMPTS_SHOWN = 30;
 function Section({ title, children }: { title: string; children: ComponentChildren }) {
   return (
     <section class="border-t border-line-soft px-4 py-3">
-      <h3 class="mb-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">{title}</h3>
+      <div class="mb-1.5">
+        <SectionTitle>{title}</SectionTitle>
+      </div>
       {children}
     </section>
   );
@@ -223,7 +226,7 @@ function Prompts({ row }: { row: Row }) {
         {shown.map((prompt, at) => (
           <li key={first + at}>
             {prompt.at !== null && (
-              <time class="block text-[11px] text-muted" title={formatFullMoment(prompt.at)}>
+              <time class="block text-xs text-muted" title={formatFullMoment(prompt.at)}>
                 {formatMoment(prompt.at)}
               </time>
             )}
@@ -294,7 +297,7 @@ export function SessionDetail({ row }: { row: Row }) {
     <article class="h-full overflow-y-auto">
       <header class="px-4 pt-3 pb-2">
         <div class="flex items-start gap-1">
-          <h2 class={`min-w-0 flex-1 text-[15px] font-semibold wrap-anywhere ${row.label === "" ? "text-muted" : ""}`}>
+          <h2 class={`min-w-0 flex-1 py-0.5 font-semibold wrap-anywhere ${row.label === "" ? "text-muted" : ""}`}>
             {titleOf(row)}
           </h2>
           {!row.orphan && idle && (

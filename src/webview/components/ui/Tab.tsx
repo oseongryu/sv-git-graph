@@ -1,6 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
+import { keyLabel } from "@/webview/utils/keys";
+
+import type { LineIconName } from "./LineIcon";
 import { LineIcon } from "./LineIcon";
 
 export const TAB_LIST_CLASS = "flex overflow-x-auto whitespace-nowrap [scrollbar-width:none]";
@@ -55,6 +58,55 @@ export function TabCloseButton({
     >
       <LineIcon name="close" class="size-3.5" />
     </button>
+  );
+}
+
+type HomeTabProps = { active: boolean; icon: LineIconName; label: string; onClick: () => void };
+
+/** 탭 막대 맨 앞에 늘 있고 닫지 않는 탭 */
+export function HomeTab({ active, icon, label, onClick }: HomeTabProps) {
+  return (
+    <TabFrame active={active}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active}
+        data-tab=""
+        class={`${TAB_CLASS} px-3`}
+        onClick={onClick}
+      >
+        <LineIcon name={icon} />
+        {label}
+      </button>
+    </TabFrame>
+  );
+}
+
+type SettingsTabProps = { active: boolean; onOpen: () => void; onClose: () => void };
+
+export function SettingsTab({ active, onOpen, onClose }: SettingsTabProps) {
+  return (
+    <TabFrame active={active}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={active}
+        data-tab="settings"
+        class={`${TAB_CLASS} pr-1 pl-3`}
+        onClick={onOpen}
+        onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+        onAuxClick={(event) => event.button === 1 && onClose()}
+      >
+        <LineIcon name="settings" />
+        <span>{window.l10n.settings}</span>
+      </button>
+      <TabCloseButton
+        active={active}
+        label={window.l10n.tabClose}
+        shortcut={keyLabel(" (Ctrl+W)")}
+        onClick={onClose}
+      />
+    </TabFrame>
   );
 }
 

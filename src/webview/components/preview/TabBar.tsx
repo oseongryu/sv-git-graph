@@ -1,7 +1,8 @@
 import { baseName, rangeLabel, revisionLabel } from "@/webview/components/preview/labels";
-import { LineIcon } from "@/webview/components/ui/LineIcon";
 import {
+  HomeTab,
   scrollTabs,
+  SettingsTab,
   TAB_CLASS,
   TAB_LIST_CLASS,
   TabCloseButton,
@@ -85,32 +86,6 @@ function FileTab({ tab, active }: { tab: Tab; active: boolean }) {
   );
 }
 
-function SettingsTab({ active }: { active: boolean }) {
-  return (
-    <TabFrame active={active}>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active}
-        data-tab="settings"
-        class={`${TAB_CLASS} pr-1 pl-3`}
-        onClick={() => openSettings()}
-        onMouseDown={(event) => event.button === 1 && event.preventDefault()}
-        onAuxClick={(event) => event.button === 1 && closeSettings()}
-      >
-        <LineIcon name="settings" />
-        <span>{window.l10n.settings}</span>
-      </button>
-      <TabCloseButton
-        active={active}
-        label={window.l10n.tabClose}
-        shortcut={keyLabel(" (Ctrl+W)")}
-        onClick={closeSettings}
-      />
-    </TabFrame>
-  );
-}
-
 /** 열린 파일들. `graph` 면 그래프로 돌아가는 탭과 설정 탭도 둔다. */
 export function TabBar({ graph }: { graph: boolean }) {
   const inFront = graph && settingsFront.value;
@@ -125,24 +100,19 @@ export function TabBar({ graph }: { graph: boolean }) {
       onWheel={scrollTabs}
     >
       {graph && (
-        <TabFrame active={active === null && !inFront}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={active === null && !inFront}
-            data-tab=""
-            class={`${TAB_CLASS} px-3`}
-            onClick={() => activate(null)}
-          >
-            <LineIcon name="graph" />
-            {window.l10n.graph}
-          </button>
-        </TabFrame>
+        <HomeTab
+          active={active === null && !inFront}
+          icon="graph"
+          label={window.l10n.graph}
+          onClick={() => activate(null)}
+        />
       )}
       {files.map((tab) => (
         <FileTab key={tab.key} tab={tab} active={tab.key === active?.key} />
       ))}
-      {graph && settingsOpen.value && <SettingsTab active={inFront} />}
+      {graph && settingsOpen.value && (
+        <SettingsTab active={inFront} onOpen={() => openSettings()} onClose={closeSettings} />
+      )}
       <span class="grow border-b border-line-soft" />
     </div>
   );

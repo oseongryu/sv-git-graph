@@ -1,10 +1,9 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 
-import { hostInit } from "@/host/init";
 import { host } from "@/host/transport";
 import { preferences } from "@/webview/lib/preferences";
 import type { TerminalView } from "@/webview/lib/terminal-view";
-import { createTerminalView } from "@/webview/lib/terminal-view";
+import { canOpenTerminal, createTerminalView, defaultShell } from "@/webview/lib/terminal-view";
 
 import { openHere, reload, report } from "./store";
 
@@ -36,13 +35,7 @@ export const covered = computed(
   () => activeTab.value !== null && (atBottom() ? terminalFull.value : !settingsFront.value)
 );
 
-export const shells = () => hostInit().terminal?.shells ?? [];
-export const canOpenTerminal = () => shells().length > 0;
-
-function defaultShell() {
-  const chosen = preferences.terminalShell.value;
-  return (shells().find(({ id }) => id === chosen) ?? shells()[0])!.id;
-}
+export { canOpenTerminal };
 
 /** 숨기기 전에 보던 터미널 */
 let last: TerminalTab | null = null;
@@ -176,11 +169,7 @@ export function toggleFull() {
   }
 }
 
-/** 고를 설정이 없으면 열지 않는다 */
 export function openSettings() {
-  if (!canOpenTerminal()) {
-    return;
-  }
   batch(() => {
     settingsOpen.value = true;
     settingsFront.value = true;
@@ -238,10 +227,6 @@ export async function restoreTerminals() {
     report(error);
   }
 }
-
-matchMedia("(prefers-color-scheme: light)").addEventListener("change", () =>
-  tabs.value.forEach((tab) => tab.view.retheme())
-);
 
 window.addEventListener("beforeunload", (event) => {
   if (tabs.value.length > 0) {

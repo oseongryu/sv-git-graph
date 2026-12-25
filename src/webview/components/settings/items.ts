@@ -1,10 +1,9 @@
-import { hostInit } from "@/host/local";
 import { preferences } from "@/webview/lib/preferences";
 import { canUseScm } from "@/webview/lib/scm-panel";
-import { canOpenTerminal, shells } from "@/webview/lib/terminals";
 import { canChooseTool, CUSTOM, toolChoices } from "@/webview/lib/tools";
 import { keyLabel, MAC } from "@/webview/utils/keys";
 
+import { lookGroup, terminalGroup } from "./common";
 import type { SettingGroup, SettingItem } from "./model";
 
 function toolItems(): Array<SettingItem> {
@@ -41,66 +40,6 @@ function toolItems(): Array<SettingItem> {
       ? [path("sourceToolPath", l10n.sourceToolPath, l10n.sourceToolPathNote)]
       : [])
   ];
-}
-
-function windowItems(): Array<SettingItem> {
-  const l10n = window.l10n;
-  const { window: placement, browsers = [] } = hostInit();
-  const place = preferences.windowPlace.value;
-  const items: Array<SettingItem> = [];
-
-  if (placement !== undefined) {
-    items.push({
-      kind: "choice",
-      key: "windowPlace",
-      title: l10n.windowPlace,
-      note: l10n.windowPlaceNote,
-      options: [
-        ["last", l10n.windowLast],
-        ["center", l10n.windowCenter],
-        ["left", l10n.windowLeft],
-        ["right", l10n.windowRight],
-        ["max", l10n.windowMax],
-        ["fixed", l10n.windowFixed]
-      ]
-    });
-    if (place === "center") {
-      items.push({
-        kind: "choice",
-        key: "windowSize",
-        title: l10n.windowSize,
-        options: ["50", "60", "70", "80", "90", "100"].map((size) => [size, `${size}%`])
-      });
-    }
-    if (place === "fixed") {
-      items.push({ kind: "fix", title: l10n.windowFixAgain });
-    }
-    if (place !== "last" && place !== "fixed" && placement.monitors.length > 1) {
-      items.push({
-        kind: "choice",
-        key: "windowMonitor",
-        title: l10n.windowMonitor,
-        options: [
-          ["", l10n.monitorActive],
-          ...placement.monitors.map(({ id, primary, width, height }): [string, string] => [
-            id,
-            (primary ? l10n.monitorPrimary : l10n.monitorOther)
-              .replace("{0}", id.replace(/\D/g, ""))
-              .replace("{1}", `${width}×${height}`)
-          ])
-        ]
-      });
-    }
-  }
-  if (browsers.length > 1) {
-    items.push({
-      kind: "choice",
-      key: "windowBrowser",
-      title: l10n.windowBrowser,
-      options: browsers.map(({ id, name }) => [id, name])
-    });
-  }
-  return items;
 }
 
 /** 지금 쓸 수 있는 설정들. 다른 값에 딸린 설정은 필요할 때만 나온다. */
@@ -191,52 +130,8 @@ export function settingGroups(): Array<SettingGroup> {
         { kind: "toggle", key: "fetchAndPrune", title: l10n.fetchAndPrune }
       ]
     },
-    {
-      id: "terminal",
-      title: l10n.terminal,
-      items: canOpenTerminal()
-        ? [
-            {
-              kind: "choice",
-              key: "terminalShell",
-              title: l10n.terminalShell,
-              options: shells().map(({ id, name }) => [id, name])
-            },
-            { kind: "toggle", key: "terminalCopyOnSelect", title: l10n.terminalCopyOnSelect }
-          ]
-        : []
-    },
-    {
-      id: "look",
-      title: l10n.groupLook,
-      items: [
-        ...(hostInit().appearance === true
-          ? [
-              {
-                kind: "choice" as const,
-                key: "theme" as const,
-                title: l10n.theme,
-                options: [
-                  ["auto", l10n.themeAuto],
-                  ["dark", l10n.themeDark],
-                  ["light", l10n.themeLight]
-                ] as Array<[string, string]>
-              },
-              {
-                kind: "choice" as const,
-                key: "locale" as const,
-                title: l10n.language,
-                options: [
-                  ["auto", l10n.languageAuto],
-                  ["ko", "한국어"],
-                  ["en", "English"]
-                ] as Array<[string, string]>
-              }
-            ]
-          : []),
-        ...windowItems()
-      ]
-    }
+    terminalGroup(),
+    lookGroup()
   ];
   return groups.filter(({ items }) => items.length > 0);
 }

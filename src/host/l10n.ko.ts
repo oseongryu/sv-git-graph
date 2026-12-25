@@ -251,6 +251,8 @@ export const ko: LocalizedStrings = {
   themeLight: "밝게",
   language: "언어",
   languageAuto: "시스템 언어 따르기",
+  fontSize: "글씨 크기",
+  fontSizeNote: "터미널의 글씨 크기는 터미널 묶음에서 따로 고릅니다.",
   windowPlaceNote: "고르면 창이 바로 그 자리로 옮겨 갑니다.",
   settingsColumns: "표시할 열",
   settingsFileList: "변경 파일을 폴더 없이 목록으로 보기",

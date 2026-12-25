@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "preact/hooks";
 
 import { Button } from "@/webview/components/ui/Button";
+import { Checkbox } from "@/webview/components/ui/Checkbox";
+import { Dropdown } from "@/webview/components/ui/Dropdown";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { contextMenu } from "@/webview/lib/stores";
 import { preferences } from "@/webview/lib/preferences";
-import { keyLabel } from "@/webview/utils/keys";
 
 import {
   bulkMenu,
@@ -27,7 +28,6 @@ import {
   focusedId,
   index,
   query,
-  reload,
   rows,
   sizeOf,
   view,
@@ -35,9 +35,6 @@ import {
 } from "../store";
 import { text } from "../strings";
 import { Badges } from "./Badge";
-
-const BOX_CLASS =
-  "size-4 shrink-0 cursor-pointer appearance-none rounded-sm bg-checkbox outline-1 outline-checkbox-border checked:bg-checkbox-checked checked:outline-checkbox-checked indeterminate:bg-checkbox-checked focus-visible:outline-2 focus-visible:outline-focus";
 
 function Box({
   label,
@@ -51,23 +48,16 @@ function Box({
   onToggle: (event: MouseEvent) => void;
 }) {
   return (
-    <span class="relative flex size-4 shrink-0 items-center justify-center">
-      <input
-        type="checkbox"
-        aria-label={label}
-        class={BOX_CLASS}
-        checked={on}
-        indeterminate={partial}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle(event);
-        }}
-      />
-      <LineIcon
-        name={partial ? "minus" : "check"}
-        class={`pointer-events-none absolute size-3.5 text-checkbox-check ${on || partial ? "" : "hidden"}`}
-      />
-    </span>
+    <Checkbox
+      label=""
+      aria-label={label}
+      checked={on}
+      indeterminate={partial}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(event);
+      }}
+    />
   );
 }
 
@@ -220,11 +210,15 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault();
 }
 
-export function SessionList() {
+const SORTS = ["recent", "size", "name"] as const;
+
+/** 도구 막대에 놓이는, 목록을 고르고 찾고 줄 세우는 것들 */
+export function ListTools() {
   const t = text();
   const list = visible.value;
   const search = useRef<HTMLInputElement>(null);
   const picked = list.filter((row) => checkedIds.value.has(row.id)).length;
+  const labels = { recent: t.sortRecent, size: t.sortSize, name: t.sortName };
   const project = view.value.startsWith("project:")
     ? index.value?.projects.find((each) => `project:${each.name}` === view.value)
     : undefined;
@@ -236,8 +230,8 @@ export function SessionList() {
   }, []);
 
   return (
-    <section class="flex h-full min-w-0 flex-col">
-      <header class="flex h-9 shrink-0 items-center gap-2 border-b border-line px-3">
+    <>
+      <div class="flex max-w-md min-w-0 flex-1 items-center gap-2.5">
         <Box
           label={t.selectAll}
           checked={picked > 0 && picked === list.length}
@@ -246,7 +240,7 @@ export function SessionList() {
             (checkedIds.value = picked === list.length ? new Set() : new Set(list.map((row) => row.id)))
           }
         />
-        <label class="flex min-w-0 flex-1 items-center gap-1.5 rounded-sm bg-input px-2 py-0.5 text-input-fg outline-1 outline-line focus-within:outline-focus">
+        <label class="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-sm bg-input px-2 text-input-fg outline-1 outline-line focus-within:outline-focus">
           <LineIcon name="find" class="size-3.5 shrink-0 text-muted" />
           <input
             ref={search}
@@ -266,29 +260,36 @@ export function SessionList() {
             }}
           />
         </label>
-        <select
-          aria-label={t.sort}
-          title={t.sort}
-          class="cursor-pointer rounded-sm bg-dropdown px-1 py-0.5 text-dropdown-fg outline-1 outline-dropdown-border focus:outline-focus"
-          value={preferences.claudeSort.value}
-          onChange={(event) => setSort(event.currentTarget.value as typeof preferences.claudeSort.value)}
+      </div>
+      <Dropdown
+        label={t.sort}
+        options={SORTS.map((value) => ({ value, label: labels[value] }))}
+        values={[preferences.claudeSort.value]}
+        onChange={([value]) => {
+          const sort = SORTS.find((each) => each === value);
+          if (sort !== undefined) {
+            setSort(sort);
+          }
+        }}
+      />
+      {project !== undefined && project.exists !== false && (
+        <IconButton
+          title={t.newSession}
+          onClick={() => newSession(project.name, splitPath(project.path ?? project.name).name)}
         >
-          <option value="recent">{t.sortRecent}</option>
-          <option value="size">{t.sortSize}</option>
-          <option value="name">{t.sortName}</option>
-        </select>
-        {project !== undefined && project.exists !== false && (
-          <IconButton
-            title={t.newSession}
-            onClick={() => newSession(project.name, splitPath(project.path ?? project.name).name)}
-          >
-            <LineIcon name="add" />
-          </IconButton>
-        )}
-        <IconButton title={keyLabel(`${window.l10n.refresh} (Ctrl+R)`)} onClick={() => void reload()}>
-          <LineIcon name="refresh" />
+          <LineIcon name="add" />
         </IconButton>
-      </header>
+      )}
+    </>
+  );
+}
+
+export function SessionList() {
+  const t = text();
+  const list = visible.value;
+
+  return (
+    <section class="flex h-full min-w-0 flex-col">
       {checked.value.length > 0 && <BulkBar />}
       <div
         role="listbox"

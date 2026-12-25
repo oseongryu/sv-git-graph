@@ -1,25 +1,22 @@
 import { signal } from "@preact/signals";
 
-import { hostInit } from "@/host/local";
 import { host } from "@/host/transport";
 import { focusMain } from "@/webview/lib/focus";
-import { preferences } from "@/webview/lib/preferences";
 import { hostError, selectedRepo } from "@/webview/lib/stores";
 import type { TerminalView } from "@/webview/lib/terminal-view";
-import { createTerminalView } from "@/webview/lib/terminal-view";
+import {
+  canOpenTerminal,
+  createTerminalView,
+  defaultShell,
+  shells
+} from "@/webview/lib/terminal-view";
 
 export const terminals = signal<Array<TerminalView>>([]);
 export const activeTerminal = signal<TerminalView | null>(null);
 export const terminalShown = signal(false);
 export const terminalFull = signal(false);
 
-export const shells = () => hostInit().terminal?.shells ?? [];
-export const canOpenTerminal = () => shells().length > 0;
-
-function defaultShell() {
-  const chosen = preferences.terminalShell.value;
-  return (shells().find(({ id }) => id === chosen) ?? shells()[0])!.id;
-}
+export { canOpenTerminal, shells };
 
 const isFocused = () => document.activeElement?.closest("[data-terminal]") != null;
 const focusTerminal = () => requestAnimationFrame(() => activeTerminal.value?.focus());
@@ -126,7 +123,3 @@ export async function restoreTerminals() {
     report(error);
   }
 }
-
-matchMedia("(prefers-color-scheme: light)").addEventListener("change", () =>
-  terminals.value.forEach((view) => view.retheme())
-);

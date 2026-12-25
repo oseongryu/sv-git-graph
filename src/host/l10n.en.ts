@@ -250,6 +250,8 @@ export const en = {
   themeLight: "Light",
   language: "Language",
   languageAuto: "Follow the system",
+  fontSize: "Font size",
+  fontSizeNote: "The terminal has its own font size, in the Terminal group.",
   windowPlaceNote: "The window moves there as soon as you choose.",
   settingsColumns: "Visible columns",
   settingsFileList: "List changed files without folders",

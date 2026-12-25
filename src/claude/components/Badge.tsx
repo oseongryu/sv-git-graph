@@ -17,7 +17,7 @@ type Tone = keyof typeof TONES;
 export function Badge({ tone = "plain", children }: { tone?: Tone; children: ComponentChildren }) {
   return (
     <span
-      class={`shrink-0 rounded-sm border border-line-soft px-1 text-[11px] leading-4 whitespace-nowrap ${TONES[tone]}`}
+      class={`shrink-0 rounded-sm border border-line-soft px-1 text-xs leading-4 whitespace-nowrap ${TONES[tone]}`}
     >
       {children}
     </span>

@@ -5,7 +5,7 @@ import { Button } from "@/webview/components/ui/Button";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { Splitter } from "@/webview/components/ui/Splitter";
-import { TOOLBAR_HEIGHT } from "@/webview/constants";
+import { PanelHeader } from "@/webview/components/ui/Toolbar";
 import { openMenuBelow } from "@/webview/lib/actions";
 import { uncommittedMenu } from "@/webview/lib/menus";
 import { preferences, savePreferences } from "@/webview/lib/preferences";
@@ -37,11 +37,7 @@ const MENU_SOURCE = "scm-menu";
 function Header() {
   const asList = preferences.fileList.value;
   return (
-    <header
-      class="flex shrink-0 items-center gap-0.5 border-b border-line pr-1.5 pl-3"
-      style={`height: ${TOOLBAR_HEIGHT}px`}
-    >
-      <b class="flex-1 truncate">{window.l10n.scm}</b>
+    <PanelHeader title={window.l10n.scm}>
       <IconButton
         title={asList ? window.l10n.fileTreeView : window.l10n.fileListView}
         onClick={() => savePreferences({ fileList: !asList })}
@@ -57,7 +53,7 @@ function Header() {
       <IconButton title={keyLabel(`${window.l10n.scmHide} (Ctrl+B)`)} onClick={toggleScm}>
         <LineIcon name="close" />
       </IconButton>
-    </header>
+    </PanelHeader>
   );
 }
 
