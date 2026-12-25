@@ -6,6 +6,8 @@ export const ko: Strings = {
   confirmClose: "이 터미널에서 실행 중인 Claude 가 끝납니다. 닫을까요?",
   close: "닫기",
   reading: "세션 읽는 중 {0}/{1}",
+  terminalPlace: "터미널 위치",
+  terminalPlaceNote: "세션을 이어갈 때 터미널을 탭으로 열거나 세션 목록 아래에 붙입니다.",
 
   groupViews: "모아 보기",
   groupCleanup: "정리",

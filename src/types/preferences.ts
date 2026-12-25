@@ -8,6 +8,7 @@ export type WindowPlace = "last" | "center" | "left" | "right" | "max" | "fixed"
 
 export type ThemeChoice = "auto" | "dark" | "light";
 export type ClaudeSort = "recent" | "size" | "name";
+export type ClaudeTerminalPlace = "tab" | "bottom";
 export type LocaleChoice = "auto" | "ko" | "en";
 
 /** 사용자가 설정 화면에서 바꾸는 값. 호스트가 저장했다가 `init` 으로 돌려준다. */
@@ -60,4 +61,8 @@ export type Preferences = {
   /** Claude 세션 화면에서 상세가 차지하는 비율 */
   claudeDetailWidth: number;
   claudeSort: ClaudeSort;
+  /** Claude 세션 화면에서 터미널이 뜨는 자리 */
+  claudeTerminalPlace: ClaudeTerminalPlace;
+  /** Claude 세션 화면에서 아래에 붙인 터미널이 창에서 차지하는 비율 */
+  claudeTerminalHeight: number;
 };

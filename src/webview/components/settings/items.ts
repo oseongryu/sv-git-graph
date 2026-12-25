@@ -1,40 +1,11 @@
 import { hostInit } from "@/host/local";
-import type { Preferences } from "@/types";
 import { preferences } from "@/webview/lib/preferences";
 import { canUseScm } from "@/webview/lib/scm-panel";
 import { canOpenTerminal, shells } from "@/webview/lib/terminals";
 import { canChooseTool, CUSTOM, toolChoices } from "@/webview/lib/tools";
 import { keyLabel, MAC } from "@/webview/utils/keys";
 
-type KeysOf<T> = {
-  [K in keyof Preferences]: Preferences[K] extends T ? K : never;
-}[keyof Preferences];
-
-export type ToggleKey = KeysOf<boolean>;
-type TextKey = KeysOf<string>;
-
-type Base = { title: string; note?: string };
-export type SettingItem = Base &
-  (
-    | { kind: "choice"; key: TextKey; options: Array<[string, string]> }
-    | { kind: "text"; key: TextKey; placeholder: string }
-    | { kind: "toggle"; key: ToggleKey }
-    | { kind: "toggles"; keys: Array<[ToggleKey, string]> }
-    /** 지금 창의 자리를 다시 고정한다 */
-    | { kind: "fix" }
-  );
-export type SettingGroup = { id: string; title: string; items: Array<SettingItem> };
-
-export function keysOf(item: SettingItem): Array<keyof Preferences> {
-  switch (item.kind) {
-    case "toggles":
-      return item.keys.map(([key]) => key);
-    case "fix":
-      return [];
-    default:
-      return [item.key];
-  }
-}
+import type { SettingGroup, SettingItem } from "./model";
 
 function toolItems(): Array<SettingItem> {
   const l10n = window.l10n;
@@ -269,14 +240,3 @@ export function settingGroups(): Array<SettingGroup> {
   ];
   return groups.filter(({ items }) => items.length > 0);
 }
-
-export const searchText = (group: SettingGroup, item: SettingItem) =>
-  [
-    group.title,
-    item.title,
-    item.note,
-    ...(item.kind === "choice" ? item.options.map(([, label]) => label) : []),
-    ...(item.kind === "toggles" ? item.keys.map(([, label]) => label) : [])
-  ]
-    .join(" ")
-    .toLowerCase();

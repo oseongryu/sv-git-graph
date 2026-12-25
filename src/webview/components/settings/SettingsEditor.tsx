@@ -1,14 +1,16 @@
 import { signal } from "@preact/signals";
+import type { Signal } from "@preact/signals";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 
-import type { SettingGroup, SettingItem } from "@/webview/components/settings/items";
-import { keysOf, searchText, settingGroups } from "@/webview/components/settings/items";
+import type { Preferences } from "@/types";
+import type { SettingGroup, SettingItem } from "@/webview/components/settings/model";
+import { keysOf, searchText } from "@/webview/components/settings/model";
 import { Button } from "@/webview/components/ui/Button";
 import { Checkbox } from "@/webview/components/ui/Checkbox";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { Select } from "@/webview/components/ui/Select";
-import { openFormDialog } from "@/webview/lib/actions";
+import { openFormDialog } from "@/webview/lib/overlay";
 import {
   isModified,
   preferences,
@@ -16,7 +18,6 @@ import {
   resetPreferences,
   savePreferences
 } from "@/webview/lib/preferences";
-import { settingsTarget } from "@/webview/lib/tabs";
 
 const query = signal("");
 const onlyModified = signal(false);
@@ -153,17 +154,24 @@ function confirmReset() {
   });
 }
 
+type SettingsEditorProps = {
+  /** 그릴 때마다 부른다. 다른 값에 딸린 항목이 그때그때 달라진다 */
+  groups: () => Array<SettingGroup>;
+  /** 열 때 보일 항목. 보이고 나면 `null` 로 되돌린다 */
+  target?: Signal<keyof Preferences | null>;
+};
+
 /** 검색하고 묶음으로 옮겨 다니는 설정 화면 */
-export function SettingsEditor() {
+export function SettingsEditor({ groups: load, target: wanted }: SettingsEditorProps) {
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const groups = filterGroups(settingGroups());
+  const groups = filterGroups(load());
   const [current, setCurrent] = useState<string | undefined>(undefined);
   const count = groups.reduce((sum, { items }) => sum + items.length, 0);
-  const target = settingsTarget.value;
+  const target = wanted?.value ?? null;
 
   useEffect(() => {
-    if (target === null) {
+    if (wanted === undefined || target === null) {
       search.current!.focus();
       return;
     }
@@ -174,7 +182,7 @@ export function SettingsEditor() {
       item?.scrollIntoView({ block: "start" });
       item?.querySelector<HTMLElement>("select, input")?.focus({ preventScroll: true });
     });
-    settingsTarget.value = null;
+    wanted.value = null;
   }, [target]);
 
   function follow() {

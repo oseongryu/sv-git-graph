@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 
+import { SettingsEditor } from "@/webview/components/settings/SettingsEditor";
 import { Button } from "@/webview/components/ui/Button";
 import { ContextMenu } from "@/webview/components/ui/ContextMenu";
 import { Dialog } from "@/webview/components/ui/Dialog";
+import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { Loading } from "@/webview/components/ui/Loading";
 import { Splitter } from "@/webview/components/ui/Splitter";
@@ -13,19 +15,35 @@ import {
   TabCloseButton,
   TabFrame
 } from "@/webview/components/ui/Tab";
-import { openFormDialog } from "@/webview/lib/overlay";
 import { preferences, savePreferences } from "@/webview/lib/preferences";
 import { contextMenu, dialog, hostError } from "@/webview/lib/stores";
-import { hasCtrl } from "@/webview/utils/keys";
+import { hasCtrl, keyLabel } from "@/webview/utils/keys";
 
 import { fill } from "../format";
+import { settingGroups } from "../settings";
 import { checkedIds, focused, index, progress, reload, TRASH, view } from "../store";
 import { text } from "../strings";
-import type { TerminalTab } from "../terminals";
-import { activeTab, closeTab, selectTab, tabs } from "../terminals";
+import {
+  activeTab,
+  atBottom,
+  canOpenTerminal,
+  closeSettings,
+  covered,
+  hideTerminal,
+  openSettings,
+  selectTab,
+  settingsFront,
+  settingsOpen,
+  showManage,
+  showTerminal,
+  tabs,
+  terminalShown,
+  toggleTerminal
+} from "../terminals";
 import { SessionDetail } from "./SessionDetail";
 import { SessionList } from "./SessionList";
 import { Sidebar } from "./Sidebar";
+import { TerminalPanel, TerminalTabItem } from "./TerminalPanel";
 import { TrashView } from "./TrashView";
 
 const SIDEBAR_MIN = 180;
@@ -35,76 +53,75 @@ const DETAIL_MAX = 0.7;
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
-function askClose(tab: TerminalTab) {
-  const t = text();
-  openFormDialog({
-    message: t.confirmClose,
-    inputs: [],
-    action: t.close,
-    source: null,
-    onSubmit: () => closeTab(tab)
-  });
-}
-
-function TabItem({ tab }: { tab: TerminalTab }) {
-  const active = activeTab.value === tab;
+function SettingsTab({ active }: { active: boolean }) {
   return (
     <TabFrame active={active}>
       <button
         type="button"
         role="tab"
         aria-selected={active}
-        title={`${tab.label}\n${tab.view.title.value}`}
-        class={`${TAB_CLASS} max-w-64 pr-1 pl-3`}
-        onClick={() => selectTab(tab)}
+        class={`${TAB_CLASS} pr-1 pl-3`}
+        onClick={openSettings}
         onMouseDown={(event) => event.button === 1 && event.preventDefault()}
-        onAuxClick={(event) => event.button === 1 && askClose(tab)}
+        onAuxClick={(event) => event.button === 1 && closeSettings()}
       >
-        <LineIcon name="terminal" class="size-3.5 shrink-0 text-muted" />
-        <span class="truncate">{tab.label}</span>
+        <LineIcon name="settings" class="size-3.5 shrink-0 text-muted" />
+        <span>{window.l10n.settings}</span>
       </button>
-      <TabCloseButton active={active} label={text().tabClose} onClick={() => askClose(tab)} />
+      <TabCloseButton
+        active={active}
+        label={window.l10n.tabClose}
+        shortcut={keyLabel(" (Ctrl+W)")}
+        onClick={closeSettings}
+      />
     </TabFrame>
   );
 }
 
 function TabBar() {
-  const manage = activeTab.value === null;
+  const bottom = atBottom();
+  const over = covered.value;
+  const settings = settingsFront.value;
+  const shown = terminalShown.value;
   return (
     <header class="flex h-8.75 shrink-0 bg-tabs text-ui">
       <div role="tablist" class={`${TAB_LIST_CLASS} min-w-0`} onWheel={scrollTabs}>
-        <TabFrame active={manage}>
+        <TabFrame active={!over && !settings}>
           <button
             type="button"
             role="tab"
-            aria-selected={manage}
+            aria-selected={!over && !settings}
             class={`${TAB_CLASS} px-3`}
-            onClick={() => selectTab(null)}
+            onClick={showManage}
           >
             <LineIcon name="chat" class="size-3.5 shrink-0 text-muted" />
             <span>{text().tabManage}</span>
           </button>
         </TabFrame>
-        {tabs.value.map((tab) => (
-          <TabItem key={tab.view.key} tab={tab} />
-        ))}
+        {!bottom &&
+          tabs.value.map((tab) => (
+            <TerminalTabItem key={tab.view.key} tab={tab} active={over && activeTab.value === tab} />
+          ))}
+        {settingsOpen.value && <SettingsTab active={!over && settings} />}
       </div>
-      <span class="grow border-b border-line-soft" />
+      <span class="flex shrink-0 grow items-center justify-end gap-0.5 border-b border-line-soft px-1.5">
+        {bottom && tabs.value.length > 0 && (
+          <IconButton
+            title={keyLabel(`${window.l10n.terminalToggle} (Ctrl+\`)`)}
+            pressed={shown}
+            onClick={() => (shown ? hideTerminal() : showTerminal())}
+          >
+            <LineIcon name="terminal" />
+          </IconButton>
+        )}
+        {canOpenTerminal() && (
+          <IconButton title={keyLabel(`${window.l10n.settings} (Ctrl+,)`)} onClick={openSettings}>
+            <LineIcon name="settings" />
+          </IconButton>
+        )}
+      </span>
     </header>
   );
-}
-
-function Screen({ tab }: { tab: TerminalTab }) {
-  const box = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => tab.view.fit());
-    tab.view.mount(box.current!);
-    observer.observe(box.current!);
-    return () => observer.disconnect();
-  }, []);
-
-  return <div ref={box} class={activeTab.value === tab ? "h-full" : "hidden"} />;
 }
 
 function ErrorBar() {
@@ -172,25 +189,47 @@ function Manage() {
   );
 }
 
+const inside = (target: EventTarget | null, selector: string) =>
+  target instanceof Element && target.closest(selector) !== null;
+
 function onShortcut(event: KeyboardEvent) {
   if (dialog.value !== null) {
     return;
   }
-  const manage = activeTab.value === null;
+  const inTerminal = inside(event.target, "[data-terminal]");
+  const settings = settingsFront.value && !covered.value && !inTerminal;
+  const manage = !settingsFront.value && !covered.value && !inTerminal;
   if (hasCtrl(event) && !event.shiftKey && !event.altKey) {
-    if (event.code === "KeyR" && manage) {
+    if (event.code === "Backquote") {
+      event.preventDefault();
+      toggleTerminal();
+    } else if (event.code === "Comma") {
+      event.preventDefault();
+      event.stopPropagation();
+      openSettings();
+    } else if (event.code === "KeyW" && settings) {
+      event.preventDefault();
+      closeSettings();
+    } else if (event.code === "KeyR" && !inTerminal) {
       event.preventDefault();
       void reload();
     } else if (event.code === "KeyF" && manage) {
       event.preventDefault();
       window.dispatchEvent(new Event("claude-find"));
+    } else if (event.code === "KeyF" && settings) {
+      event.preventDefault();
+      document.querySelector<HTMLElement>("[data-settings] input")?.focus();
     } else if (/^Digit[1-9]$/.test(event.code)) {
       const at = Number(event.code.slice(5)) - 1;
       const tab = at === 0 ? null : tabs.value[at - 1];
       if (tab !== undefined) {
         event.preventDefault();
         event.stopPropagation();
-        selectTab(tab);
+        if (tab === null) {
+          showManage();
+        } else {
+          selectTab(tab);
+        }
       }
     }
     return;
@@ -206,7 +245,8 @@ export function App() {
     return () => document.removeEventListener("keydown", onShortcut, true);
   }, []);
 
-  const manage = activeTab.value === null;
+  const over = covered.value;
+  const settings = settingsFront.value;
   const reading = progress.value;
 
   if (index.value === null) {
@@ -232,14 +272,13 @@ export function App() {
     <div class="flex h-screen flex-col text-ui">
       <TabBar />
       <ErrorBar />
-      <div class={manage ? "min-h-0 flex-1" : "hidden"} inert={!manage}>
-        <Manage />
+      <div class={over ? "hidden" : "relative min-h-0 flex-1"} inert={over}>
+        <div class="isolate h-full" inert={settings}>
+          <Manage />
+        </div>
+        {settings && <SettingsEditor groups={settingGroups} />}
       </div>
-      <div class={manage ? "hidden" : "min-h-0 flex-1 overflow-hidden bg-tabs pt-1.5 pl-3"}>
-        {tabs.value.map((tab) => (
-          <Screen key={tab.view.key} tab={tab} />
-        ))}
-      </div>
+      <TerminalPanel />
       <ContextMenu />
       <Dialog />
     </div>

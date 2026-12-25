@@ -101,7 +101,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 | --- | --- |
 | Views | All, pinned, running, interrupted (ended in the middle of a response or a tool run) and per project. Search titles, prompts, folders and notes; sort by recent activity, size or name |
 | Details | Title, folder and branch, period, model, compactions, size breakdown, the recap, the prompts a person typed, the last response |
-| Resume | `claude --resume` in a terminal tab of this window, a fork (`--fork-session`), an external terminal, copy the command, or a new session in the project folder |
+| Resume | `claude --resume` in a terminal of this window, a fork (`--fork-session`), an external terminal, copy the command, or a new session in the project folder. The terminal opens as a tab or docks below the session list |
 | Keep | Pin, note, rename, change the retention period |
 | Clean up | Expiring soon, cleanup candidates (no prompt, a folder left without a transcript, a working folder that is gone) and subagent logs. Move whole sessions, or only subagent logs and tool output, to the trash |
 | Trash | Restore, delete permanently, empty |
@@ -113,6 +113,8 @@ The speech bubble button on the toolbar of the graph window opens it too.
 - A session that runs elsewhere cannot be moved, renamed or resumed. A session that ended cannot be moved to the trash for a minute after its last write, because it may still run somewhere the list of running sessions does not show.
 - Pins and notes are kept in `claude-sessions.json` and the parsed summaries in `claude-index.json`, both in the state folder. Nothing is added to the files of Claude Code.
 - Closing a terminal tab ends the Claude in it. If you only close the window, you can open it again within 10 minutes and continue. While the terminal has focus, Ctrl+1 goes to the session list and Ctrl+2 onwards to the terminal tabs.
+- The settings button at the top right or Ctrl+, opens the settings tab. With "Terminal location" set to "Tab" a terminal fills the window as a tab; with "Bottom" it docks below the session list and both stay visible. Open terminals carry on when you change the location. The default shell and copy on select are the same values as in the graph window.
+- Drag the top edge of the docked terminal to resize it, and use the buttons on its right to maximize or hide it. Claude keeps running while it is hidden; the terminal button at the top right or Ctrl+` shows it again.
 - The session files are an internal format of Claude Code, so some fields may be empty after an update. Checked with Claude Code 2.1.358.
 - With `CLAUDE_CONFIG_DIR` set, that folder is used instead of `~/.claude`.
 
@@ -120,6 +122,8 @@ The speech bubble button on the toolbar of the graph window opens it too.
 | --- | --- |
 | Ctrl+F | Search |
 | Ctrl+R | Refresh |
+| Ctrl+, | Settings |
+| Ctrl+` | Show, focus or hide the terminal |
 | ↑, ↓ | Previous, next session |
 | Enter, double click | Resume |
 | Space, Ctrl+click, Shift+click | Add to the selection |
@@ -129,7 +133,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 
 Open them with the button at the right end of the toolbar or Ctrl+,. You can search, see which settings differ from the default, and reset them one by one or all at once. The local window stores them in `preferences.json` in the state folder.
 
-They cover the tools for comparing and opening files, preview, columns, date format, details, source control, the terminal, theme, language and window position. Tools, theme, language and window settings appear only in the local window.
+They cover the tools for comparing and opening files, preview, columns, date format, details, source control, the terminal, theme, language and window position. Tools, theme, language and window settings appear only in the local window. The settings tab of the Claude sessions window shows the terminal settings only, with "Terminal location" (Tab or Bottom, Tab by default) added to them.
 
 VS Code, Cursor and JetBrains IDEs are found automatically. For another program, enter the path of its executable. On macOS that is not the `.app` itself but `Contents/MacOS/<name>` inside it, or a command such as `/usr/bin/opendiff`. The program is started with the old and the new file as arguments.
 

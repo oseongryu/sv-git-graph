@@ -39,7 +39,9 @@ const DEFAULTS: Preferences = {
   windowBrowser: "",
   claudeSidebarWidth: 240,
   claudeDetailWidth: 0.42,
-  claudeSort: "recent"
+  claudeSort: "recent",
+  claudeTerminalPlace: "tab",
+  claudeTerminalHeight: 0.5
 };
 
 const CHOICES: Partial<Record<keyof Preferences, readonly unknown[]>> = {
@@ -50,7 +52,8 @@ const CHOICES: Partial<Record<keyof Preferences, readonly unknown[]>> = {
   theme: ["auto", "dark", "light"],
   locale: ["auto", "ko", "en"],
   windowPlace: ["last", "center", "left", "right", "max", "fixed"],
-  claudeSort: ["recent", "size", "name"]
+  claudeSort: ["recent", "size", "name"],
+  claudeTerminalPlace: ["tab", "bottom"]
 };
 
 type Store = { [K in keyof Preferences]: Signal<Preferences[K]> };

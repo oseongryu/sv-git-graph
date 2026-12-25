@@ -4,6 +4,8 @@ export const en = {
   confirmClose: "Claude running in this terminal will stop. Close it?",
   close: "Close",
   reading: "Reading sessions {0}/{1}",
+  terminalPlace: "Terminal location",
+  terminalPlaceNote: "Open the terminal as a tab, or dock it below the session list.",
 
   groupViews: "Views",
   groupCleanup: "Clean up",

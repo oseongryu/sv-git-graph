@@ -3,3 +3,4 @@
 @import "tailwindcss" source("./");
 @import "../webview/tokens.css";
 @source "../webview/components/ui";
+@source "../webview/components/settings";

@@ -6,6 +6,7 @@ import { ConflictBar } from "./components/conflict/ConflictBar";
 import { HostErrorBar } from "./components/HostErrorBar";
 import { Preview } from "./components/preview/Preview";
 import { TabBar } from "./components/preview/TabBar";
+import { settingGroups } from "./components/settings/items";
 import { SettingsEditor } from "./components/settings/SettingsEditor";
 import { ScmPanel } from "./components/scm/ScmPanel";
 import { TerminalPanel } from "./components/terminal/TerminalPanel";
@@ -17,7 +18,14 @@ import { focusInScm, focusMain } from "./lib/focus";
 import { scmShown } from "./lib/scm-panel";
 import { onShortcut } from "./lib/shortcuts";
 import { dialog } from "./lib/stores";
-import { graphCovered, previewPlace, settingsFront, settingsOpen, tabs } from "./lib/tabs";
+import {
+  graphCovered,
+  previewPlace,
+  settingsFront,
+  settingsOpen,
+  settingsTarget,
+  tabs
+} from "./lib/tabs";
 import { restoreTerminals, terminalFull, terminals } from "./lib/terminals";
 
 /** 파일 탭에서 돌아오면 초점을 보던 파일이나 그래프로 되돌린다. */
@@ -61,7 +69,12 @@ export function App({ repos }: { repos: Array<GitRepo> }) {
               <ConflictBar />
               <Workspace />
             </div>
-            {covered && (settingsFront.value ? <SettingsEditor /> : <Preview />)}
+            {covered &&
+              (settingsFront.value ? (
+                <SettingsEditor groups={settingGroups} target={settingsTarget} />
+              ) : (
+                <Preview />
+              ))}
           </div>
           {terminals.value.length > 0 && <TerminalPanel />}
         </div>
