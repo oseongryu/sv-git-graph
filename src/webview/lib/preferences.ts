@@ -48,7 +48,8 @@ const DEFAULTS: Preferences = {
   claudeDetailWidth: 0.42,
   claudeSort: "recent",
   claudeTerminalPlace: "tab",
-  claudeTerminalHeight: 0.5
+  claudeTerminalHeight: 0.5,
+  claudeClassicScreen: true
 };
 
 const CHOICES: Partial<Record<keyof Preferences, readonly unknown[]>> = {

@@ -8,6 +8,9 @@ export const ko: Strings = {
   reading: "세션 읽는 중 {0}/{1}",
   terminalPlace: "터미널 위치",
   terminalPlaceNote: "세션을 이어갈 때 터미널을 탭으로 열거나 세션 목록 아래에 붙입니다.",
+  classicScreen: "Claude 를 기본 화면 방식으로 열기",
+  classicScreenNote:
+    "대화가 터미널 스크롤에 쌓입니다. 끄면 Claude Code 가 전체 화면 방식을 쓸 수 있습니다. 새로 여는 터미널부터 적용됩니다.",
 
   groupViews: "모아 보기",
   groupCleanup: "정리",

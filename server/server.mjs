@@ -14,6 +14,7 @@ import {
   claudeFolder,
   claudeIndex,
   claudeKeepDays,
+  claudeEnv,
   claudeLaunch,
   claudeMark,
   claudeRename,
@@ -399,7 +400,7 @@ function onUpgrade(request, socket, head) {
   } else if (options.id === undefined && root.claude) {
     // 화면이 고르는 것은 세션과 새 세션의 폴더뿐이다. 명령은 여기서 정한다
     claudeLaunch(options).then(
-      (launch) => acceptTerminal(root.path, { ...options, ...launch }, request, socket, head),
+      (launch) => acceptTerminal(root.path, { ...options, ...launch }, request, socket, head, claudeEnv()),
       (error) => refuseTerminal(request, socket, head, error.message)
     );
   } else {

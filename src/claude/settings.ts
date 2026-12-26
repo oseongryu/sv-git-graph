@@ -60,6 +60,12 @@ export function settingGroups(): Array<SettingGroup> {
           ["tab", l10n.placeTab],
           ["bottom", l10n.placeBottom]
         ]
+      },
+      {
+        kind: "toggle",
+        key: "claudeClassicScreen",
+        title: t.classicScreen,
+        note: t.classicScreenNote
       }
     ]),
     lookGroup()

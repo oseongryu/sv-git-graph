@@ -6,6 +6,9 @@ export const en = {
   reading: "Reading sessions {0}/{1}",
   terminalPlace: "Terminal location",
   terminalPlaceNote: "Open the terminal as a tab, or dock it below the session list.",
+  classicScreen: "Open Claude with the classic renderer",
+  classicScreenNote:
+    "The conversation stays in the terminal scrollback. When off, Claude Code may use its fullscreen renderer. Applies to terminals opened from now on.",
 
   groupViews: "Views",
   groupCleanup: "Clean up",

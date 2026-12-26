@@ -178,7 +178,7 @@ function runArgs({ id, file, args }, words) {
   }
 }
 
-function start(root, { repo, shell, cols, rows, run, label, claude }) {
+function start(root, { repo, shell, cols, rows, run, label, claude }, env) {
   const chosen = shells.find((entry) => entry.id === shell) ?? shells[0];
   const { id, file, args } = chosen;
   const pty = parts.spawn(file, run === undefined ? args : runArgs(chosen, run), {
@@ -186,7 +186,7 @@ function start(root, { repo, shell, cols, rows, run, label, claude }) {
     cols: size(cols, 80),
     rows: size(rows, 24),
     cwd: path.resolve(repo),
-    env: shellEnv()
+    env: { ...shellEnv(), ...env }
   });
   const session = {
     id: randomUUID(),
@@ -275,11 +275,11 @@ function attach(session, socket) {
   socket.on("error", () => socket.terminate());
 }
 
-/** `id` 가 있으면 떠 있는 셸에 잇고, 없으면 새로 띄운다. */
-export function acceptTerminal(root, options, request, socket, head) {
+/** `id` 가 있으면 떠 있는 셸에 잇고, 없으면 새로 띄운다. `env` 는 새로 띄우는 셸에 더할 환경변수다. */
+export function acceptTerminal(root, options, request, socket, head, env) {
   parts.sockets.handleUpgrade(request, socket, head, (client) => {
     try {
-      const session = options.id ? sessions.get(options.id) : start(root, options);
+      const session = options.id ? sessions.get(options.id) : start(root, options, env);
       if (session === undefined || session.root !== root) {
         client.send(JSON.stringify({ type: "gone" }));
         client.close();

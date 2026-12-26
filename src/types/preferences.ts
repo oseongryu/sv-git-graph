@@ -72,4 +72,6 @@ export type Preferences = {
   claudeTerminalPlace: ClaudeTerminalPlace;
   /** Claude 세션 화면에서 아래에 붙인 터미널이 창에서 차지하는 비율 */
   claudeTerminalHeight: number;
+  /** Claude 세션 화면의 터미널에서 Claude Code 가 대체 화면을 쓰지 않는다. 서버는 값이 없으면 켠 것으로 본다 */
+  claudeClassicScreen: boolean;
 };

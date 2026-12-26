@@ -930,6 +930,13 @@ export async function claudeLaunch({ project, session, fork, plain, folder }) {
   };
 }
 
+/** 세션 창의 터미널에 더하는 환경변수 */
+export function claudeEnv() {
+  return readJson("preferences.json", {}).claudeClassicScreen === false
+    ? {}
+    : { CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN: "1" };
+}
+
 const shellQuote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
 
 /** 이 창이 닫혀도 남는 바깥 터미널에서 연다 */
