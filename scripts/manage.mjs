@@ -13,6 +13,8 @@ const STATE_FILES = {
   "repos.json": "fileRepos",
   "server.json": "fileServer",
   "server.log": "fileLog",
+  "pty-host.json": "fileHost",
+  "pty-host.log": "fileHostLog",
   "window.json": "fileWindow",
   "claude-index.json": "fileClaudeIndex",
   "claude-sessions.json": "fileClaudeMarks",
@@ -34,6 +36,23 @@ async function runningServer() {
       signal: AbortSignal.timeout(3000)
     });
     return response.status === 404 ? pid : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 서버가 꺼져도 셸을 붙잡고 남는 터미널 호스트 */
+async function runningHost() {
+  const { port, token, pid } = readJson("pty-host.json", {});
+  if (!port) {
+    return null;
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/ping`, {
+      headers: { "x-pty-token": token },
+      signal: AbortSignal.timeout(3000)
+    });
+    return response.ok ? pid : null;
   } catch {
     return null;
   }
@@ -85,6 +104,11 @@ async function cleanup() {
   if (pid !== null) {
     process.kill(pid);
     console.log(`${t("server")}\n  ${t("serverStopped", pid)}`);
+  }
+  const host = await runningHost();
+  if (host !== null) {
+    process.kill(host);
+    console.log(`  ${t("hostStopped", host)}`);
   }
 
   const files = stateFiles();

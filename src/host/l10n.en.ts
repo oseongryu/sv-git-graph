@@ -136,6 +136,8 @@ export const en = {
   tabClose: "Close Tab",
   tabCloseOthers: "Close Other Tabs",
   tabCloseAll: "Close All Tabs",
+  tabsScrollLeft: "Show Earlier Tabs",
+  tabsScrollRight: "Show Later Tabs",
   tabConflict: "Conflict",
   previewNoFile: "There is no file to preview.",
   autoPreview: "Preview the first file when a commit is selected",

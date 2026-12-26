@@ -137,6 +137,8 @@ export const ko: LocalizedStrings = {
   tabClose: "탭 닫기",
   tabCloseOthers: "다른 탭 닫기",
   tabCloseAll: "모두 닫기",
+  tabsScrollLeft: "앞쪽 탭 보기",
+  tabsScrollRight: "뒤쪽 탭 보기",
   tabConflict: "충돌",
   previewNoFile: "미리볼 파일이 없습니다.",
   autoPreview: "커밋을 고르면 첫 파일 바로 보기",

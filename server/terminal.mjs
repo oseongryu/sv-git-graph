@@ -1,115 +1,36 @@
-import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { chmod } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { closeSync, mkdirSync, openSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { speedUp, watchChildren } from "./speed.mjs";
-import { readJson } from "./state.mjs";
+import {
+  HOST_FILE,
+  HOST_PROTOCOL,
+  hostVersion,
+  inherited,
+  loadPty,
+  MAX_MESSAGE,
+  shells as found
+} from "./pty.mjs";
+import { readJson, stateDir } from "./state.mjs";
 
-/** 잘게 나오는 출력을 모아 보내는 시간 */
-const GATHER_MS = 5;
-const KEEP = 1_000_000;
-/** 화면이 아직 그리지 못한 글자 수. 넘으면 셸 출력을 멈췄다가 줄어들면 잇는다. */
-const PAUSE_AT = 200_000;
-const RESUME_AT = 20_000;
-const MAX_MESSAGE = 16 * 1024 * 1024;
+const START_TIMEOUT_MS = 8000;
+const STOP_TIMEOUT_MS = 3000;
+const PING_TIMEOUT_MS = 2000;
 
-const WINDOWS = process.platform === "win32";
-/** 서버가 저만 쓰려고 바꾸기 전의 값 */
-const inherited = { ...process.env };
-
-/** node-pty 1.1.0 은 맥용 `spawn-helper` 를 실행 권한 없이 배포한다. */
-async function allowHelper() {
-  if (process.platform === "darwin") {
-    const folder = path.dirname(createRequire(import.meta.url).resolve("node-pty/package.json"));
-    const helper = path.join(folder, `prebuilds/darwin-${process.arch}/spawn-helper`);
-    await chmod(helper, 0o755).catch(() => {});
-  }
-}
-
+/** 셸은 터미널 호스트(`pty-host.mjs`)가 붙잡는다. 서버는 화면과 호스트 사이를 잇기만 해서 새로 떠도 셸이 남는다 */
 async function load() {
-  try {
-    await allowHelper();
-    const [pty, ws] = await Promise.all([import("node-pty"), import("ws")]);
-    return {
-      spawn: pty.default.spawn,
-      sockets: new ws.WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE })
-    };
-  } catch {
+  if ((await loadPty()) === null) {
     console.warn("터미널 없음");
     return null;
   }
+  const { WebSocket, WebSocketServer } = await import("ws");
+  return { WebSocket, sockets: new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE }) };
 }
 
 const parts = await load();
-const folders = (process.env.PATH ?? "").split(path.delimiter).filter(Boolean);
-const onPath = (name) => folders.map((folder) => path.join(folder, name)).find(existsSync);
-
-function gitBash() {
-  let folder = path.dirname(onPath("git.exe") ?? "C:/Program Files/Git/cmd/git.exe");
-  while (folder !== path.dirname(folder)) {
-    const file = path.join(folder, "bin/bash.exe");
-    if (existsSync(file) && existsSync(path.join(folder, "git-bash.exe"))) {
-      return file;
-    }
-    folder = path.dirname(folder);
-  }
-  return undefined;
-}
-
-function findShells() {
-  if (!WINDOWS) {
-    const file = process.env.SHELL ?? "/bin/bash";
-    return [{ id: path.basename(file), name: path.basename(file), file, args: ["-l"] }];
-  }
-  const system = path.join(process.env.SystemRoot ?? "C:/Windows", "System32");
-  return [
-    { id: "bash", name: "Git Bash", file: gitBash(), args: ["--login", "-i"] },
-    { id: "pwsh", name: "PowerShell 7", file: onPath("pwsh.exe"), args: ["-NoLogo"] },
-    {
-      id: "powershell",
-      name: "PowerShell",
-      file: path.join(system, "WindowsPowerShell/v1.0/powershell.exe"),
-      args: ["-NoLogo"]
-    },
-    { id: "cmd", name: "cmd", file: path.join(system, "cmd.exe"), args: [] }
-  ].filter(({ file }) => file !== undefined && existsSync(file));
-}
-
-const shells = parts === null ? [] : findShells();
-
-/** 서버를 띄운 곳의 것이라 셸에 넘기지 않는다. 뒤쪽은 Claude Code 가 제 자식에게 주는 표식이다 */
-const INHERITED_ONLY =
-  /^(path|npm_.*|init_cwd|git_graph_target|claudecode|claude_pid|claude_effort|claude_code_(child|session|messaging|starter)_.*|claude_code_(entrypoint|execpath))$/i;
-
-/** nvm 은 서버를 띄울 때 고른 Node 를 PATH 맨 앞에 넣는다. 남기면 폴더별 버전 전환이 안 된다. */
-function shellPath() {
-  const [first, ...rest] = folders;
-  const node = WINDOWS ? "node.exe" : "node";
-  const added =
-    first !== undefined &&
-    path.resolve(first) === path.dirname(process.execPath) &&
-    rest.some((folder) => existsSync(path.join(folder, node)));
-  return (added ? rest : folders).join(path.delimiter);
-}
-
-function shellEnv() {
-  const env = Object.fromEntries(
-    Object.entries(inherited).filter(
-      ([name]) => !INHERITED_ONLY.test(name)
-    )
-  );
-  return {
-    ...(process.platform === "darwin" && { LANG: "en_US.UTF-8" }),
-    ...env,
-    PATH: shellPath(),
-    TERM: "xterm-256color",
-    COLORTERM: "truecolor",
-    TERM_PROGRAM: "sv-git-graph"
-  };
-}
+const shells = parts === null ? [] : found;
 
 /** 창에서 터미널을 쓸 수 없으면 `undefined` */
 export function terminalInfo() {
@@ -118,178 +39,147 @@ export function terminalInfo() {
   }
   return {
     shells: shells.map(({ id, name }) => ({ id, name })),
-    ...(WINDOWS && { windowsBuild: Number(os.release().split(".")[2]) })
+    ...(process.platform === "win32" && { windowsBuild: Number(os.release().split(".")[2]) })
   };
 }
 
-/** id → 셸 하나. 창이 닫혀도 남아 있다가 다시 열면 이어진다. */
-const sessions = new Map();
-
-const send = (session, message) => session.socket?.send(JSON.stringify(message));
-
-function keep(session, data) {
-  session.output.push(data);
-  session.size += data.length;
-  while (session.size - session.output[0].length > KEEP) {
-    session.size -= session.output.shift().length;
-  }
-}
-
-function flush(session) {
-  clearTimeout(session.timer);
-  session.timer = null;
-  const data = session.pending.join("");
-  session.pending = [];
-  if (session.socket !== null && data !== "") {
-    send(session, { type: "data", data });
-    setWaiting(session, session.waiting + data.length);
-  }
-}
-
-function setWaiting(session, waiting) {
-  session.waiting = Math.max(waiting, 0);
-  if (!session.paused && session.waiting > PAUSE_AT) {
-    session.paused = true;
-    session.pty.pause();
-  } else if (session.paused && session.waiting < RESUME_AT) {
-    session.paused = false;
-    session.pty.resume();
-  }
-}
-
-const size = (value, fallback) => {
-  const number = Math.trunc(Number(value));
-  return number >= 2 && number <= 1000 ? number : fallback;
-};
-
-/** 셸을 띄우며 명령 하나를 돌리고, 명령이 끝나면 셸이 남는다. `words` 는 따옴표가 필요 없는 낱말만 온다 */
-function runArgs({ id, file, args }, words) {
-  const line = words.join(" ");
-  switch (id) {
-    case "bash":
-      return ["--login", "-i", "-c", `${line}; exec bash -i`];
-    case "pwsh":
-    case "powershell":
-      return [...args, "-NoExit", "-Command", line];
-    case "cmd":
-      return ["/K", ...words];
-    default:
-      return ["-l", "-i", "-c", `${line}; exec "${file}" -l`];
-  }
-}
-
-function start(root, { repo, shell, cols, rows, run, label, claude }, env) {
-  const chosen = shells.find((entry) => entry.id === shell) ?? shells[0];
-  const { id, file, args } = chosen;
-  const pty = parts.spawn(file, run === undefined ? args : runArgs(chosen, run), {
-    name: "xterm-256color",
-    cols: size(cols, 80),
-    rows: size(rows, 24),
-    cwd: path.resolve(repo),
-    env: { ...shellEnv(), ...env }
+async function call(host, method, route, body) {
+  const response = await fetch(`http://127.0.0.1:${host.port}${route}`, {
+    method,
+    headers: { "x-pty-token": host.token, "content-type": "application/json" },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(START_TIMEOUT_MS)
   });
-  const session = {
-    id: randomUUID(),
-    root,
-    repo,
-    shell: id,
-    label,
-    claude,
-    pty,
-    output: [],
-    size: 0,
-    waiting: 0,
-    paused: false,
-    pending: [],
-    timer: null,
-    socket: null
-  };
-  sessions.set(session.id, session);
-  speedUp(pty.pid);
-  watchChildren(true);
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error);
+  }
+  return result;
+}
 
-  pty.onData((data) => {
-    keep(session, data);
-    if (session.socket !== null) {
-      session.pending.push(data);
-      session.timer ??= setTimeout(flush, GATHER_MS, session);
+/** 떠 있는 호스트의 주소와 상태. 없으면 `null` */
+async function findHost() {
+  const host = readJson(HOST_FILE, null);
+  if (host === null || host.protocol !== HOST_PROTOCOL) {
+    return null;
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${host.port}/ping`, {
+      headers: { "x-pty-token": host.token },
+      signal: AbortSignal.timeout(PING_TIMEOUT_MS)
+    });
+    return response.ok ? { ...host, ...(await response.json()) } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function until(check, limit) {
+  const deadline = Date.now() + limit;
+  while (Date.now() < deadline) {
+    const result = await check();
+    if (result) {
+      return result;
     }
-  });
-  pty.onExit(({ exitCode }) => {
-    sessions.delete(session.id);
-    watchChildren(sessions.size > 0);
-    flush(session);
-    send(session, { type: "exit", code: exitCode });
-    session.socket?.close();
-  });
-  return session;
-}
-
-/** 멈춰 둔 셸은 끝나지 않을 수 있어 먼저 잇는다. */
-function kill(session) {
-  setWaiting(session, 0);
-  session.pty.kill();
-}
-
-function onMessage(session, message) {
-  switch (message.type) {
-    case "input":
-      return session.pty.write(String(message.data));
-    case "resize":
-      return session.pty.resize(
-        size(message.cols, session.pty.cols),
-        size(message.rows, session.pty.rows)
-      );
-    case "ack":
-      return setWaiting(session, session.waiting - Number(message.count));
-    case "kill":
-      return kill(session);
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  return null;
 }
 
-function attach(session, socket) {
-  if (session.socket !== null) {
-    send(session, { type: "moved" });
-    session.socket.close();
+async function startHost() {
+  mkdirSync(stateDir, { recursive: true });
+  const log = openSync(path.join(stateDir, "pty-host.log"), "w");
+  spawn(process.execPath, [fileURLToPath(new URL("./pty-host.mjs", import.meta.url))], {
+    detached: true,
+    stdio: ["ignore", log, log],
+    windowsHide: true,
+    env: inherited
+  }).unref();
+  closeSync(log);
+  const host = await until(findHost, START_TIMEOUT_MS);
+  if (host === null) {
+    throw new Error(`pty-host: ${path.join(stateDir, "pty-host.log")}`);
   }
-  session.socket = socket;
-  session.pending = [];
-  setWaiting(session, 0);
-  send(session, { type: "ready", id: session.id, replay: session.output.join("") });
+  return host;
+}
 
-  socket.on("message", (data) => {
-    if (session.socket === socket && sessions.has(session.id)) {
-      try {
-        onMessage(session, JSON.parse(data.toString()));
-      } catch (error) {
-        console.warn("터미널 요청 실패", error.message);
+let starting = null;
+
+/** 옛 코드로 뜬 호스트는 붙잡은 셸이 없을 때만 새로 띄운다 */
+function ensureHost() {
+  starting ??= (async () => {
+    const host = await findHost();
+    if (host !== null && (host.version === hostVersion() || host.sessions > 0)) {
+      return host;
+    }
+    if (host !== null) {
+      const { quit } = await call(host, "POST", "/quit");
+      if (!quit) {
+        return host;
       }
+      await until(async () => (await findHost()) === null, STOP_TIMEOUT_MS);
+    }
+    return startHost();
+  })().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+const pick = ({ repo, shell, cols, rows, run, label, claude }) => ({
+  repo,
+  shell,
+  cols,
+  rows,
+  run,
+  label,
+  claude
+});
+
+/** 화면의 소켓과 호스트의 소켓을 그대로 잇는다. 한쪽이 닫히면 다른 쪽도 닫는다 */
+function pipe(client, upstream) {
+  const early = [];
+  client.on("message", (data, binary) => {
+    if (upstream.readyState === parts.WebSocket.OPEN) {
+      upstream.send(data, { binary });
+    } else {
+      early.push([data, binary]);
     }
   });
-  socket.on("close", () => {
-    if (session.socket === socket) {
-      session.socket = null;
-      setWaiting(session, 0);
+  upstream.on("open", () => early.splice(0).forEach(([data, binary]) => upstream.send(data, { binary })));
+  upstream.on("message", (data, binary) => {
+    if (client.readyState === parts.WebSocket.OPEN) {
+      client.send(data, { binary });
     }
   });
-  socket.on("error", () => socket.terminate());
+  upstream.on("close", () => client.close());
+  upstream.on("error", () => client.close());
+  client.on("close", () => upstream.close());
+  client.on("error", () => client.terminate());
+}
+
+async function connect(root, options, client, env) {
+  const host = options.id ? await findHost() : await ensureHost();
+  if (host === null) {
+    client.send(JSON.stringify({ type: "gone" }));
+    client.close();
+    return;
+  }
+  const id = options.id ?? (await call(host, "POST", "/start", { root, ...pick(options), env })).id;
+  const address = `ws://127.0.0.1:${host.port}/attach?${new URLSearchParams({ id, root })}`;
+  pipe(
+    client,
+    new parts.WebSocket(address, { headers: { "x-pty-token": host.token }, maxPayload: MAX_MESSAGE })
+  );
 }
 
 /** `id` 가 있으면 떠 있는 셸에 잇고, 없으면 새로 띄운다. `env` 는 새로 띄우는 셸에 더할 환경변수다. */
 export function acceptTerminal(root, options, request, socket, head, env) {
   parts.sockets.handleUpgrade(request, socket, head, (client) => {
-    try {
-      const session = options.id ? sessions.get(options.id) : start(root, options, env);
-      if (session === undefined || session.root !== root) {
-        client.send(JSON.stringify({ type: "gone" }));
-        client.close();
-        return;
-      }
-      attach(session, client);
-    } catch (error) {
+    connect(root, options, client, env).catch((error) => {
       client.send(JSON.stringify({ type: "failed", error: error.message }));
       client.close();
-    }
+    });
   });
 }
 
@@ -301,15 +191,10 @@ export function refuseTerminal(request, socket, head, error) {
   });
 }
 
-export const listTerminals = (root) =>
-  [...sessions.values()]
+export async function listTerminals(root) {
+  const host = await findHost();
+  const all = host === null ? [] : await call(host, "GET", "/list").catch(() => []);
+  return all
     .filter((session) => session.root === root)
     .map(({ id, repo, shell, label, claude }) => ({ id, repo, shell, label, claude }));
-
-export function closeTerminals(root) {
-  for (const session of sessions.values()) {
-    if (root === undefined || session.root === root) {
-      kill(session);
-    }
-  }
 }

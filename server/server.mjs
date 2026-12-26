@@ -26,13 +26,7 @@ import {
 import { findRepos, readConflict, readUntracked, runGit, writeConflict } from "./git.mjs";
 import { t } from "./l10n.mjs";
 import { codeVersion, readJson, writeJson } from "./state.mjs";
-import {
-  acceptTerminal,
-  closeTerminals,
-  listTerminals,
-  refuseTerminal,
-  terminalInfo
-} from "./terminal.mjs";
+import { acceptTerminal, listTerminals, refuseTerminal, terminalInfo } from "./terminal.mjs";
 import { openCompare, openSource, sweepCompare, tools } from "./tools.mjs";
 import { placeNext, placeNow, windowInfo } from "./window.mjs";
 
@@ -443,7 +437,6 @@ setInterval(() => {
   const isIdle = (since) => Date.now() - since > IDLE_EXIT_MS;
   const all = [...roots.values()];
   const idle = all.filter((root) => root.clients.size === 0 && isIdle(root.idleSince));
-  idle.forEach((root) => closeTerminals(root.path));
   if (idle.length === all.length && isIdle(startedAt)) {
     setTimeout(() => process.exit(0), 1000);
   }

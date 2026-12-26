@@ -2,6 +2,7 @@ import { ShellTab, TerminalFrame } from "@/webview/components/terminal/TerminalF
 import { openFormDialog } from "@/webview/lib/overlay";
 import { preferences, savePreferences } from "@/webview/lib/preferences";
 
+import { rows } from "../store";
 import { text } from "../strings";
 import type { TerminalTab } from "../terminals";
 import {
@@ -30,7 +31,7 @@ function askClose(tab: TerminalTab) {
   });
 }
 
-/** Claude 가 도는 탭은 닫기 전에 묻는다. 그냥 셸은 그래프 창처럼 바로 끝낸다 */
+/** Claude 가 도는 탭은 세션의 지금 이름을 달고 닫기 전에 묻는다. 그냥 셸은 그래프 창처럼 바로 끝낸다 */
 export function TerminalTabItem({ tab, active }: { tab: TerminalTab; active: boolean }) {
   if (tab.plain) {
     const folder = folderName(tab.project);
@@ -46,12 +47,14 @@ export function TerminalTabItem({ tab, active }: { tab: TerminalTab; active: boo
       />
     );
   }
+  const titled = rows.value.find((row) => row.id === tab.session)?.label ?? "";
+  const name = titled === "" ? tab.label : titled;
   return (
     <ShellTab
       active={active}
       icon="terminal"
-      name={tab.label}
-      title={`${tab.label}\n${tab.view.title.value}`}
+      name={name}
+      title={`${name}\n${tab.view.title.value}`}
       closeLabel={text().tabClose}
       onSelect={() => selectTab(tab)}
       onClose={() => askClose(tab)}

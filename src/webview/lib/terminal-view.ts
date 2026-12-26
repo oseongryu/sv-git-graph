@@ -11,11 +11,21 @@ const RETRIES = 5;
 /** 이보다 빨리 실패한 셸은 까닭을 볼 수 있게 남긴다. */
 const EARLY_MS = 3000;
 
+/** xterm 이 형에 내놓지 않는 스크롤 막대 설정 값. 스크롤할 것이 있으면 늘 보인다 */
+const SCROLLBAR_SHOWN = 3;
+
+type WithScrollbar = {
+  _core?: { _viewport?: { _scrollableElement?: { updateOptions(options: { vertical: number }): void } } };
+};
+
 const DARK = {
   background: "#181818",
   foreground: "#cccccc",
   cursor: "#cccccc",
   selectionBackground: "#264f78",
+  scrollbarSliderBackground: "rgba(121, 121, 121, 0.4)",
+  scrollbarSliderHoverBackground: "rgba(100, 100, 100, 0.7)",
+  scrollbarSliderActiveBackground: "rgba(191, 191, 191, 0.4)",
   black: "#000000",
   red: "#cd3131",
   green: "#0dbc79",
@@ -39,6 +49,9 @@ const LIGHT = {
   foreground: "#3b3b3b",
   cursor: "#3b3b3b",
   selectionBackground: "#add6ff",
+  scrollbarSliderBackground: "rgba(100, 100, 100, 0.4)",
+  scrollbarSliderHoverBackground: "rgba(100, 100, 100, 0.7)",
+  scrollbarSliderActiveBackground: "rgba(0, 0, 0, 0.6)",
   black: "#000000",
   red: "#cd3131",
   green: "#107c10",
@@ -287,6 +300,9 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
     mount(box: HTMLElement) {
       box.append(element);
       term.open(element);
+      (term as WithScrollbar)._core?._viewport?._scrollableElement?.updateOptions({
+        vertical: SCROLLBAR_SHOWN
+      });
       fit();
       connect();
     },

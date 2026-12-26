@@ -11,7 +11,7 @@ import { focused, index, openHere, reload, report, viewedProject } from "./store
 export type TerminalTab = {
   view: TerminalView;
   project: string;
-  /** 새 세션이나 갈래는 어느 세션이 될지 모른다 */
+  /** 그냥 셸과, 세션 id 를 붙이기 전의 서버가 띄운 새 세션은 `null` */
   session: string | null;
   /** 세션 이름. 그냥 셸은 `folderName` 으로 이름을 붙인다 */
   label: string;
@@ -94,12 +94,14 @@ async function add({
   plain = false,
   folder
 }: Launch) {
+  const fresh = id === undefined && !plain && (fork || session === null) ? crypto.randomUUID() : null;
   const launch = {
     project,
     ...(session !== null && { session }),
     ...(fork && { fork: "1" }),
     ...(plain && { plain: "1" }),
-    ...(folder !== undefined && { folder })
+    ...(folder !== undefined && { folder }),
+    ...(fresh !== null && { fresh })
   };
   const view: TerminalView = await createTerminalView({
     repo,
@@ -108,7 +110,7 @@ async function add({
     ...(id !== undefined && { id }),
     onEnd: () => remove(tab)
   });
-  const tab: TerminalTab = { view, project, session: fork ? null : session, label, plain };
+  const tab: TerminalTab = { view, project, session: fresh ?? session, label, plain };
   tabs.value = [...tabs.value, tab];
   bringToFront(tab);
 }

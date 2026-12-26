@@ -885,12 +885,25 @@ export function claudeFolder({ path: given }) {
   };
 }
 
+/** 화면이 새 세션에 붙인 id 로 시작하는 명령 끝과 터미널에 남길 값. 이미 있는 세션의 id 는 받지 않는다 */
+function asFresh(project, fresh) {
+  if (fresh === undefined || fresh === "") {
+    return { words: [], claude: { project } };
+  }
+  const { id, base } = checkTarget({ project, id: fresh });
+  if (existsSync(`${base}.jsonl`)) {
+    throw new Error(t("claudeUnknownSession"));
+  }
+  return { words: ["--session-id", id], claude: { project, session: id } };
+}
+
 /**
  * 세션을 다시 여는 명령과 폴더. `session` 이 없으면 그 프로젝트에서 새 세션을 연다.
  * 세션을 시작한 폴더가 없어졌으면 남아 있는 가장 가까운 윗폴더에서 연다.
  * `folder` 가 있으면 그 폴더에서 새 세션을 연다. `plain` 이면 Claude 없이 셸만 띄운다. 화면이 보낸 `run` 이 섞이지 않게 `run` 은 없어도 `undefined` 로 돌려준다.
+ * `fresh` 는 새 세션이나 갈래가 쓸 id 다. 있으면 터미널이 처음부터 제 세션을 안다.
  */
-export async function claudeLaunch({ project, session, fork, plain, folder }) {
+export async function claudeLaunch({ project, session, fork, plain, folder, fresh }) {
   if (plain === "1" || plain === true) {
     const { projects } = project ? await claudeIndex() : { projects: [] };
     const repo = nearest(projects.find((each) => each.name === project)?.path ?? os.homedir());
@@ -898,12 +911,8 @@ export async function claudeLaunch({ project, session, fork, plain, folder }) {
   }
   if (folder !== undefined && folder !== "") {
     const found = claudeFolder({ path: folder });
-    return {
-      repo: found.path,
-      run: ["claude"],
-      label: found.label,
-      claude: { project: found.project }
-    };
+    const { words, claude } = asFresh(found.project, fresh);
+    return { repo: found.path, run: ["claude", ...words], label: found.label, claude };
   }
   if (session === undefined || session === "") {
     const { projects } = await claudeIndex();
@@ -911,7 +920,8 @@ export async function claudeLaunch({ project, session, fork, plain, folder }) {
     if (!known) {
       throw new Error(t("claudeUnknownSession"));
     }
-    return { repo: nearest(known), run: ["claude"], label: path.basename(known), claude: { project } };
+    const { words, claude } = asFresh(project, fresh);
+    return { repo: nearest(known), run: ["claude", ...words], label: path.basename(known), claude };
   }
   const { id, base } = checkTarget({ project, id: session });
   const { state } = await digest(project, id).catch(() => {
@@ -922,11 +932,12 @@ export async function claudeLaunch({ project, session, fork, plain, folder }) {
     throw new Error(t("claudeRunning"));
   }
   const cwd = state.cwds.find((each) => folderOf(each) === project.toLowerCase()) ?? state.cwds[0];
+  const copy = forked ? asFresh(project, fresh) : null;
   return {
     repo: nearest(cwd ?? os.homedir()),
-    run: ["claude", "--resume", id, ...(forked ? ["--fork-session"] : [])],
+    run: ["claude", "--resume", id, ...(copy === null ? [] : ["--fork-session", ...copy.words])],
     label: labelOf(project, id),
-    claude: forked ? { project } : { project, session: id }
+    claude: copy === null ? { project, session: id } : copy.claude
   };
 }
 

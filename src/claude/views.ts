@@ -6,8 +6,10 @@ import { text } from "./strings";
 
 export type ViewItem = { name: string; icon: LineIconName; label: string; hint?: string };
 
-/** 왼쪽 목록의 묶음과 그 안의 모아 보기. 프로젝트 묶음은 여기에 없다 */
-export function viewGroups(): Array<{ id: string; title: string; views: Array<ViewItem> }> {
+export type ViewGroup = { id: string; title: string; views: Array<ViewItem> | null };
+
+/** 왼쪽 목록의 묶음을 보이는 순서대로. `views` 가 `null` 인 묶음은 프로젝트들의 자리다 */
+export function viewGroups(): Array<ViewGroup> {
   const t = text();
   return [
     {
@@ -20,6 +22,7 @@ export function viewGroups(): Array<{ id: string; title: string; views: Array<Vi
         { name: "unfinished", icon: "clock", label: t.viewUnfinished, hint: t.hintUnfinished }
       ]
     },
+    { id: "projects", title: t.groupProjects, views: null },
     {
       id: "cleanup",
       title: t.groupCleanup,

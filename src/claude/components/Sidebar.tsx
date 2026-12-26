@@ -135,16 +135,13 @@ export function Sidebar() {
       <div class="min-h-0 flex-1 overflow-y-auto py-1">
         {viewGroups().map((group) => (
           <Group key={group.id} id={group.id} title={group.title}>
-            {group.views.map((item) => (
-              <View key={item.name} item={item} />
-            ))}
+            {group.views === null
+              ? activeProjects.value.map((project) => (
+                  <ProjectItem key={project.name} project={project} />
+                ))
+              : group.views.map((item) => <View key={item.name} item={item} />)}
           </Group>
         ))}
-        <Group id="projects" title={t.groupProjects}>
-          {activeProjects.value.map((project) => (
-            <ProjectItem key={project.name} project={project} />
-          ))}
-        </Group>
       </div>
     </nav>
   );

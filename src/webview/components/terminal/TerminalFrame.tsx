@@ -5,13 +5,7 @@ import { IconButton } from "@/webview/components/ui/IconButton";
 import type { LineIconName } from "@/webview/components/ui/LineIcon";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { Splitter } from "@/webview/components/ui/Splitter";
-import {
-  scrollTabs,
-  TAB_CLASS,
-  TAB_LIST_CLASS,
-  TabCloseButton,
-  TabFrame
-} from "@/webview/components/ui/Tab";
+import { TAB_CLASS, TabCloseButton, TabFrame, TabList } from "@/webview/components/ui/Tab";
 import { openMenuBelow } from "@/webview/lib/overlay";
 import type { TerminalView } from "@/webview/lib/terminal-view";
 import { shells } from "@/webview/lib/terminal-view";
@@ -171,9 +165,7 @@ export function TerminalFrame({
       )}
       {place === "bottom" && (
         <header class="flex h-8.75 shrink-0">
-          <div role="tablist" class={`${TAB_LIST_CLASS} min-w-0`} onWheel={scrollTabs}>
-            {tabs}
-          </div>
+          <TabList>{tabs}</TabList>
           <span class="flex shrink-0 grow items-center gap-0.5 border-b border-line-soft px-1.5">
             <NewTerminalTools onNew={onNew} />
             <span class="grow" />

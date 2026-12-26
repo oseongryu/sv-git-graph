@@ -1,12 +1,11 @@
 import { baseName, rangeLabel, revisionLabel } from "@/webview/components/preview/labels";
 import {
   HomeTab,
-  scrollTabs,
   SettingsTab,
   TAB_CLASS,
-  TAB_LIST_CLASS,
   TabCloseButton,
-  TabFrame
+  TabFrame,
+  TabList
 } from "@/webview/components/ui/Tab";
 import { openContextMenu } from "@/webview/lib/actions";
 import type { Tab } from "@/webview/lib/tabs";
@@ -94,11 +93,7 @@ export function TabBar({ graph }: { graph: boolean }) {
   const files = graph && !inTabs ? [] : tabs.value;
 
   return (
-    <div
-      role="tablist"
-      class={`${TAB_LIST_CLASS} h-8.75 shrink-0 bg-tabs text-ui`}
-      onWheel={scrollTabs}
-    >
+    <TabList class="h-8.75 shrink-0 bg-tabs text-ui">
       {graph && (
         <HomeTab
           active={active === null && !inFront}
@@ -114,6 +109,6 @@ export function TabBar({ graph }: { graph: boolean }) {
         <SettingsTab active={inFront} onOpen={() => openSettings()} onClose={closeSettings} />
       )}
       <span class="grow border-b border-line-soft" />
-    </div>
+    </TabList>
   );
 }

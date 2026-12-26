@@ -19,15 +19,14 @@ export function ViewPicker() {
   return (
     <Dropdown
       label={text().viewLabel}
-      options={[
-        ...viewGroups().flatMap(({ views }) =>
-          views.map(({ name, label }) => ({ value: name, label }))
-        ),
-        ...activeProjects.value.map((project) => ({
-          value: projectView(project.name),
-          label: projectLabel(project)
-        }))
-      ]}
+      options={viewGroups().flatMap(({ views }) =>
+        views === null
+          ? activeProjects.value.map((project) => ({
+              value: projectView(project.name),
+              label: projectLabel(project)
+            }))
+          : views.map(({ name, label }) => ({ value: name, label }))
+      )}
       values={[view.value]}
       onChange={([name]) => {
         if (name !== undefined) {

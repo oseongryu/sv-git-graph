@@ -9,7 +9,7 @@ import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
 import { Loading } from "@/webview/components/ui/Loading";
 import { Splitter } from "@/webview/components/ui/Splitter";
-import { HomeTab, scrollTabs, SettingsTab, TAB_LIST_CLASS } from "@/webview/components/ui/Tab";
+import { HomeTab, SettingsTab, TabList } from "@/webview/components/ui/Tab";
 import { Toolbar } from "@/webview/components/ui/Toolbar";
 import { preferences, savePreferences } from "@/webview/lib/preferences";
 import { contextMenu, dialog, hostError } from "@/webview/lib/stores";
@@ -65,7 +65,7 @@ function TabBar() {
   const settings = settingsFront.value;
   return (
     <div class="flex h-8.75 shrink-0 bg-tabs text-ui">
-      <div role="tablist" class={`${TAB_LIST_CLASS} min-w-0`} onWheel={scrollTabs}>
+      <TabList>
         <HomeTab
           active={!over && !settings}
           icon="chat"
@@ -79,7 +79,7 @@ function TabBar() {
         {settingsOpen.value && (
           <SettingsTab active={!over && settings} onOpen={openSettings} onClose={closeSettings} />
         )}
-      </div>
+      </TabList>
       <span class="flex shrink-0 grow items-center gap-0.5 border-b border-line-soft px-1.5">
         {!atBottom() && canOpenTerminal() && (
           <>
