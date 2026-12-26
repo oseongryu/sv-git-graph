@@ -2,6 +2,7 @@ import { useEffect } from "preact/hooks";
 
 import { HostErrorBar } from "@/webview/components/HostErrorBar";
 import { SettingsEditor } from "@/webview/components/settings/SettingsEditor";
+import { NewTerminalTools } from "@/webview/components/terminal/TerminalFrame";
 import { ContextMenu } from "@/webview/components/ui/ContextMenu";
 import { Dialog } from "@/webview/components/ui/Dialog";
 import { IconButton } from "@/webview/components/ui/IconButton";
@@ -21,9 +22,11 @@ import { text } from "../strings";
 import {
   activeTab,
   atBottom,
+  canOpenTerminal,
   closeSettings,
   covered,
   hideTerminal,
+  newTerminal,
   openSettings,
   selectTab,
   settingsFront,
@@ -69,7 +72,11 @@ function TabBar() {
       {settingsOpen.value && (
         <SettingsTab active={!over && settings} onOpen={openSettings} onClose={closeSettings} />
       )}
-      <span class="grow border-b border-line-soft" />
+      <span class="flex grow items-center gap-0.5 border-b border-line-soft px-1.5">
+        {!atBottom() && canOpenTerminal() && (
+          <NewTerminalTools onNew={(shell) => void newTerminal(shell)} />
+        )}
+      </span>
     </div>
   );
 }
@@ -81,7 +88,7 @@ function WindowTools() {
       <IconButton title={keyLabel(`${window.l10n.refresh} (Ctrl+R)`)} onClick={() => void reload()}>
         <LineIcon name="refresh" />
       </IconButton>
-      {tabs.value.length > 0 && (
+      {canOpenTerminal() && (
         <IconButton
           title={keyLabel(`${window.l10n.terminalToggle} (Ctrl+\`)`)}
           pressed={shown}
@@ -169,11 +176,17 @@ function onShortcut(event: KeyboardEvent) {
   const inTerminal = inside(event.target, "[data-terminal]");
   const settings = settingsFront.value && !covered.value && !inTerminal;
   const manage = !settingsFront.value && !covered.value && !inTerminal;
-  if (hasCtrl(event) && !event.shiftKey && !event.altKey) {
-    if (event.code === "Backquote") {
-      event.preventDefault();
+  if (hasCtrl(event) && !event.altKey && event.code === "Backquote" && canOpenTerminal()) {
+    event.preventDefault();
+    if (event.shiftKey) {
+      void newTerminal();
+    } else {
       toggleTerminal();
-    } else if (event.code === "Comma") {
+    }
+    return;
+  }
+  if (hasCtrl(event) && !event.shiftKey && !event.altKey) {
+    if (event.code === "Comma") {
       event.preventDefault();
       event.stopPropagation();
       openSettings();

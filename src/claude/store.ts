@@ -83,6 +83,9 @@ const FILTERS: Record<string, (row: Row) => boolean> = {
 };
 
 export const projectView = (name: string) => PROJECT + name;
+/** 프로젝트를 보고 있지 않으면 빈 글자다 */
+export const viewedProject = () =>
+  view.value.startsWith(PROJECT) ? view.value.slice(PROJECT.length) : "";
 
 function inView(name: string, row: Row) {
   return name.startsWith(PROJECT)

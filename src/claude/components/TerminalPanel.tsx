@@ -1,6 +1,4 @@
-import { TerminalFrame } from "@/webview/components/terminal/TerminalFrame";
-import { LineIcon } from "@/webview/components/ui/LineIcon";
-import { TAB_CLASS, TabCloseButton, TabFrame } from "@/webview/components/ui/Tab";
+import { ShellTab, TerminalFrame } from "@/webview/components/terminal/TerminalFrame";
 import { openFormDialog } from "@/webview/lib/overlay";
 import { preferences, savePreferences } from "@/webview/lib/preferences";
 
@@ -10,7 +8,9 @@ import {
   activeTab,
   atBottom,
   closeTab,
+  folderName,
   hideTerminal,
+  newTerminal,
   selectTab,
   tabs,
   terminalFull,
@@ -29,24 +29,32 @@ function askClose(tab: TerminalTab) {
   });
 }
 
+/** Claude 가 도는 탭은 닫기 전에 묻는다. 그냥 셸은 그래프 창처럼 바로 끝낸다 */
 export function TerminalTabItem({ tab, active }: { tab: TerminalTab; active: boolean }) {
+  if (tab.plain) {
+    const folder = folderName(tab.project);
+    return (
+      <ShellTab
+        active={active}
+        name={tab.view.name}
+        note={folder}
+        title={`${folder}\n${tab.view.title.value}`}
+        closeLabel={window.l10n.terminalClose}
+        onSelect={() => selectTab(tab)}
+        onClose={() => closeTab(tab)}
+      />
+    );
+  }
   return (
-    <TabFrame active={active}>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active}
-        title={`${tab.label}\n${tab.view.title.value}`}
-        class={`${TAB_CLASS} max-w-72 pr-1 pl-3`}
-        onClick={() => selectTab(tab)}
-        onMouseDown={(event) => event.button === 1 && event.preventDefault()}
-        onAuxClick={(event) => event.button === 1 && askClose(tab)}
-      >
-        <LineIcon name="terminal" />
-        <span class="truncate">{tab.label}</span>
-      </button>
-      <TabCloseButton active={active} label={text().tabClose} onClick={() => askClose(tab)} />
-    </TabFrame>
+    <ShellTab
+      active={active}
+      icon="terminal"
+      name={tab.label}
+      title={`${tab.label}\n${tab.view.title.value}`}
+      closeLabel={text().tabClose}
+      onSelect={() => selectTab(tab)}
+      onClose={() => askClose(tab)}
+    />
   );
 }
 
@@ -65,6 +73,7 @@ export function TerminalPanel() {
       }
       onToggleFull={toggleFull}
       onHide={hideTerminal}
+      onNew={(shell) => void newTerminal(shell)}
       views={tabs.value.map((tab) => tab.view)}
       active={active?.view ?? null}
       tabs={tabs.value.map((tab) => (

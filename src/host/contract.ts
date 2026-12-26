@@ -34,13 +34,13 @@ export type Monitor = { id: string; primary: boolean; width: number; height: num
 
 export type Shell = { id: string; name: string };
 
-/** `claude` 는 Claude 세션 화면에서 띄운 것에만 있다. `session` 이 없으면 새 세션이다 */
+/** `claude` 는 Claude 세션 화면에서 띄운 것에만 있다. `session` 이 없으면 새 세션, `plain` 이면 Claude 없이 띄운 셸이다 */
 export type RunningShell = {
   id: string;
   repo: string;
   shell: string;
   label?: string;
-  claude?: { project: string; session?: string };
+  claude?: { project: string; session?: string; plain?: boolean };
 };
 
 export type GitResult = { code: number; stdout: string; stderr: string };

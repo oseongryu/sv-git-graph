@@ -873,8 +873,14 @@ function nearest(directory) {
 /**
  * 세션을 다시 여는 명령과 폴더. `session` 이 없으면 그 프로젝트에서 새 세션을 연다.
  * 세션을 시작한 폴더가 없어졌으면 남아 있는 가장 가까운 윗폴더에서 연다.
+ * `plain` 이면 Claude 없이 셸만 띄운다. 화면이 보낸 `run` 이 섞이지 않게 `run` 은 없어도 `undefined` 로 돌려준다.
  */
-export async function claudeLaunch({ project, session, fork }) {
+export async function claudeLaunch({ project, session, fork, plain }) {
+  if (plain === "1" || plain === true) {
+    const { projects } = project ? await claudeIndex() : { projects: [] };
+    const repo = nearest(projects.find((each) => each.name === project)?.path ?? os.homedir());
+    return { repo, run: undefined, label: path.basename(repo), claude: { project: project ?? "", plain: true } };
+  }
   if (session === undefined || session === "") {
     const { projects } = await claudeIndex();
     const folder = projects.find((each) => each.name === checkProject(project))?.path;

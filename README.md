@@ -112,10 +112,11 @@ The speech bubble button on the toolbar of the graph window opens it too.
 - Transcripts are never rewritten. Renaming appends the same `custom-title` line as `/rename` in Claude Code, so the name also shows in `/resume` and works with `claude --resume <name>`.
 - A session that runs elsewhere cannot be moved, renamed or resumed. A session that ended cannot be moved to the trash for a minute after its last write, because it may still run somewhere the list of running sessions does not show.
 - Pins and notes are kept in `claude-sessions.json` and the parsed summaries in `claude-index.json`, both in the state folder. Nothing is added to the files of Claude Code.
-- Closing a terminal tab ends the Claude in it. If you only close the window, you can open it again within 10 minutes and continue. While the terminal has focus, Ctrl+1 goes to the session list and Ctrl+2 onwards to the terminal tabs.
+- You can open several terminals. Resuming opens one tab per session; `+` or Ctrl+Shift+` opens one more default shell without Claude, and the arrow next to `+` lets you pick the shell. The shell starts in the folder of the terminal you are looking at; with no terminal in view, in the folder of the selected session or of the project you are viewing, and otherwise in your home folder. If the folder was deleted, it starts in the nearest parent that still exists.
+- Closing a terminal tab ends the Claude in it. A tab with only a shell closes without asking. If you only close the window, you can open it again within 10 minutes and continue. While the terminal has focus, Ctrl+1 goes to the session list and Ctrl+2 onwards to the terminal tabs.
 - The settings button at the right end of the toolbar or Ctrl+, opens the settings tab. With "Terminal location" set to "Tab" a terminal fills the window as a tab; with "Bottom" it docks below the session list and both stay visible. Open terminals carry on when you change the location. The tab bar appears only while there is a terminal tab or the settings tab.
 - Color theme, language, font size, window position, default shell and terminal font size are the same values as in the graph window. A change in one window reaches the other open windows at once.
-- Drag the top edge of the docked terminal to resize it, and use the buttons on its right to maximize or hide it. Claude keeps running while it is hidden; the terminal button in the toolbar or Ctrl+` shows it again.
+- Drag the top edge of the docked terminal to resize it, and use the buttons on its right to maximize or hide it. Claude keeps running while it is hidden; the terminal button in the toolbar or Ctrl+` shows it again. With no terminal open, the button and Ctrl+` start a shell.
 - The session files are an internal format of Claude Code, so some fields may be empty after an update. Checked with Claude Code 2.1.358.
 - With `CLAUDE_CONFIG_DIR` set, that folder is used instead of `~/.claude`.
 
@@ -125,6 +126,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 | Ctrl+R | Refresh |
 | Ctrl+, | Settings |
 | Ctrl+` | Show, focus or hide the terminal |
+| Ctrl+Shift+` | New terminal |
 | ↑, ↓ | Previous, next session |
 | Enter, double click | Resume |
 | Space, Ctrl+click, Shift+click | Add to the selection |

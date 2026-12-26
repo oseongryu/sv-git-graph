@@ -5,14 +5,18 @@ import { preferences } from "@/webview/lib/preferences";
 import type { TerminalView } from "@/webview/lib/terminal-view";
 import { canOpenTerminal, createTerminalView, defaultShell } from "@/webview/lib/terminal-view";
 
-import { openHere, reload, report } from "./store";
+import { splitPath } from "./format";
+import { focused, index, openHere, reload, report, viewedProject } from "./store";
 
 export type TerminalTab = {
   view: TerminalView;
   project: string;
   /** 새 세션이나 갈래는 어느 세션이 될지 모른다 */
   session: string | null;
+  /** 세션 이름. 그냥 셸은 `folderName` 으로 이름을 붙인다 */
   label: string;
+  /** Claude 없이 띄운 셸 */
+  plain: boolean;
 };
 
 export const tabs = signal<Array<TerminalTab>>([]);
@@ -74,10 +78,16 @@ type Launch = {
   session: string | null;
   label: string;
   fork?: boolean;
+  plain?: boolean;
 };
 
-async function add({ id, repo, shell, project, session, label, fork = false }: Launch) {
-  const launch = { project, ...(session !== null && { session }), ...(fork && { fork: "1" }) };
+async function add({ id, repo, shell, project, session, label, fork = false, plain = false }: Launch) {
+  const launch = {
+    project,
+    ...(session !== null && { session }),
+    ...(fork && { fork: "1" }),
+    ...(plain && { plain: "1" })
+  };
   const view: TerminalView = await createTerminalView({
     repo,
     shell,
@@ -85,7 +95,7 @@ async function add({ id, repo, shell, project, session, label, fork = false }: L
     ...(id !== undefined && { id }),
     onEnd: () => remove(tab)
   });
-  const tab: TerminalTab = { view, project, session: fork ? null : session, label };
+  const tab: TerminalTab = { view, project, session: fork ? null : session, label, plain };
   tabs.value = [...tabs.value, tab];
   bringToFront(tab);
 }
@@ -145,10 +155,13 @@ export function hideTerminal() {
   }
 }
 
+/** 띄운 터미널이 없으면 셸을 하나 띄운다 */
 export function showTerminal() {
   const tab =
     activeTab.value ?? (last !== null && tabs.value.includes(last) ? last : tabs.value.at(-1));
-  if (tab !== undefined) {
+  if (tab === undefined) {
+    void newTerminal();
+  } else {
     selectTab(tab);
   }
 }
@@ -209,6 +222,46 @@ export async function openInTerminal(
   }
 }
 
+/** 새 셸이 열릴 폴더의 프로젝트. 보고 있는 터미널, 고른 세션, 보고 있는 프로젝트 순으로 찾고 없으면 빈 글자다 */
+function projectInView() {
+  const shown = terminalShown.value ? activeTab.value : null;
+  if (shown !== null) {
+    return shown.project;
+  }
+  return focused.value?.project ?? viewedProject();
+}
+
+/** 그냥 셸이 열리는 폴더의 이름. 호스트도 프로젝트의 폴더, 없으면 홈 폴더 순으로 찾는다 */
+export function folderName(project: string) {
+  const { projects = [], userHome = "" } = index.value ?? {};
+  return splitPath(projects.find((each) => each.name === project)?.path ?? userHome).name;
+}
+
+let opening = false;
+
+/** Claude 없이 셸을 하나 더 연다. 폴더는 호스트가 프로젝트에서 찾고, 모르면 홈 폴더다 */
+export async function newTerminal(shell = defaultShell()) {
+  if (opening || !canOpenTerminal()) {
+    return;
+  }
+  opening = true;
+  try {
+    await add({
+      repo: "",
+      shell,
+      project: projectInView(),
+      session: null,
+      label: "",
+      plain: true
+    });
+    requestAnimationFrame(() => activeTab.value?.view.focus());
+  } catch (error) {
+    report(error);
+  } finally {
+    opening = false;
+  }
+}
+
 /** 창을 닫았다 다시 열면 떠 있던 터미널을 잇는다 */
 export async function restoreTerminals() {
   if (!canOpenTerminal()) {
@@ -219,7 +272,15 @@ export async function restoreTerminals() {
     for (const { id, repo, shell, label, claude } of running) {
       if (claude !== undefined) {
         const session = claude.session ?? null;
-        await add({ id, repo, shell, project: claude.project, session, label: label ?? repo });
+        await add({
+          id,
+          repo,
+          shell,
+          project: claude.project,
+          session,
+          label: label ?? repo,
+          plain: claude.plain === true
+        });
       }
     }
     activeTab.value = atBottom() ? (tabs.value.at(-1) ?? null) : null;
