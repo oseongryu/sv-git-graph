@@ -94,6 +94,7 @@ Notes:
 - With nothing staged, the commit button becomes "Commit All" and includes untracked files.
 - Shells keep running when you hide the terminal or reload the window. They end 10 minutes after the window is closed. A terminal host (`server/pty-host.mjs`) that runs apart from the server holds the shells, so they also survive a server that restarts because the code changed. The host exits 10 minutes after its last shell ends, and a host whose code changed is replaced once it holds no shell.
 - The terminal shows its scrollbar whenever there is something to scroll. When tabs overflow, a button appears at the end that hides tabs; the wheel scrolls them too.
+- Claude Code redraws its whole screen when the terminal is resized. Lines that repeat what already scrolled off are removed, so the same text does not pile up in the scrollback. In a very low terminal, interim output of a running command can still remain there.
 - In the terminal on macOS, ⌘C and ⌘V copy and paste, and ⌃ combinations go to the shell.
 - If you skip `npm install`, the terminal button is hidden but the graph still works.
 

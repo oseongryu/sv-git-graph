@@ -107,6 +107,7 @@ async function add({
     repo,
     shell,
     launch,
+    repaints: !plain,
     ...(id !== undefined && { id }),
     onEnd: () => remove(tab)
   });

@@ -44,7 +44,12 @@ function keep(session, data) {
   session.output.push(data);
   session.size += data.length;
   while (session.size - session.output[0].length > KEEP) {
-    session.size -= session.output.shift().length;
+    const { length } = session.output.shift();
+    session.size -= length;
+    session.sizes.forEach((entry) => (entry.at = Math.max(entry.at - length, 0)));
+  }
+  while (session.sizes[1]?.at === 0) {
+    session.sizes.shift();
   }
 }
 
@@ -95,6 +100,8 @@ function start({ root, repo, shell, cols, rows, run, label, claude, env }) {
     pty,
     output: [],
     size: 0,
+    /** 남겨 둔 출력의 몇 번째 글자부터 어떤 크기로 나왔는지 */
+    sizes: [{ at: 0, cols: pty.cols, rows: pty.rows }],
     waiting: 0,
     paused: false,
     pending: [],
@@ -124,6 +131,21 @@ function start({ root, repo, shell, cols, rows, run, label, claude, env }) {
   return session;
 }
 
+/** 앞서 나온 출력을 먼저 보내고 알린다. 화면은 이 소식을 받은 뒤에 크기를 바꾼다 */
+function resize(session, cols, rows) {
+  const { pty, sizes } = session;
+  if (cols === pty.cols && rows === pty.rows) {
+    return;
+  }
+  flush(session);
+  pty.resize(cols, rows);
+  if (sizes.at(-1).at === session.size) {
+    sizes.pop();
+  }
+  sizes.push({ at: session.size, cols, rows });
+  send(session, { type: "size", cols, rows });
+}
+
 /** 멈춰 둔 셸은 끝나지 않을 수 있어 먼저 잇는다. */
 function kill(session) {
   setWaiting(session, 0);
@@ -135,7 +157,8 @@ function onMessage(session, message) {
     case "input":
       return session.pty.write(String(message.data));
     case "resize":
-      return session.pty.resize(
+      return resize(
+        session,
         size(message.cols, session.pty.cols),
         size(message.rows, session.pty.rows)
       );
@@ -154,7 +177,12 @@ function attach(session, socket) {
   session.socket = socket;
   session.pending = [];
   setWaiting(session, 0);
-  send(session, { type: "ready", id: session.id, replay: session.output.join("") });
+  send(session, {
+    type: "ready",
+    id: session.id,
+    replay: session.output.join(""),
+    sizes: session.sizes
+  });
 
   socket.on("message", (data) => {
     if (session.socket === socket && sessions.has(session.id)) {

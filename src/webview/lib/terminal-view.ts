@@ -4,12 +4,15 @@ import type { TerminalMessage, TerminalRequest } from "@/host/contract";
 import { hostInit } from "@/host/init";
 import { host, openTerminalSocket } from "@/host/transport";
 import { preferences } from "@/webview/lib/preferences";
+import { createResizer } from "@/webview/lib/terminal-resize";
 import { MAC } from "@/webview/utils/keys";
 
 const RETRY_MS = 1000;
 const RETRIES = 5;
 /** 이보다 빨리 실패한 셸은 까닭을 볼 수 있게 남긴다. */
 const EARLY_MS = 3000;
+/** 끌어서 크기를 바꾸는 동안에는 이만큼 멈췄을 때 한 번만 맞춘다. */
+const FIT_DELAY_MS = 100;
 
 /** xterm 이 형에 내놓지 않는 스크롤 막대 설정 값. 스크롤할 것이 있으면 늘 보인다 */
 const SCROLLBAR_SHOWN = 3;
@@ -112,6 +115,8 @@ type ViewOptions = {
   shell: string;
   /** 셸에 잇는 주소에 함께 싣는 값. 호스트가 띄울 것을 고르는 데 쓴다 */
   launch?: Record<string, string>;
+  /** 크기가 바뀌면 화면을 통째로 다시 그리는 프로그램으로 띄운다 */
+  repaints?: boolean;
   onEnd: () => void;
 };
 
@@ -120,7 +125,14 @@ export type TerminalView = Awaited<ReturnType<typeof createTerminalView>>;
 let nextKey = 1;
 
 /** 셸 하나와 이어진 xterm 화면 */
-export async function createTerminalView({ id, repo, shell, launch, onEnd }: ViewOptions) {
+export async function createTerminalView({
+  id,
+  repo,
+  shell,
+  launch,
+  repaints = false,
+  onEnd
+}: ViewOptions) {
   const { Terminal, FitAddon, Unicode11Addon, WebLinksAddon } = await loadXterm();
   const { windowsBuild } = hostInit().terminal ?? {};
   const title = signal("");
@@ -151,11 +163,38 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
   );
   term.unicode.activeVersion = "11";
 
-  /** 숨어 있을 때는 크기를 바꾸지 않는다. */
+  const resize = createResizer(term, repaints);
+  /** 셸에 마지막으로 바란 크기. 셸이 바뀐 크기를 알려 주는 호스트에서만 둔다 */
+  let asked: { cols: number; rows: number } | undefined;
+  let fitTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 지난 출력을 다시 그리는 동안에는 그 안의 물음에 답하지 않고 크기도 맞추지 않는다. */
+  let replaying = false;
+
+  /**
+   * 숨어 있을 때는 크기를 바꾸지 않는다. 셸보다 화면이 먼저 바뀌면 옛 크기로 그린 출력이 밀려 겹치므로
+   * 바라는 크기만 보내고 화면은 `size` 를 받아 바꾼다.
+   */
   function fit() {
-    if (element.clientWidth > 0 && element.clientHeight > 0) {
-      fitAddon.fit();
+    clearTimeout(fitTimer);
+    if (replaying) {
+      return;
     }
+    const size = element.clientWidth > 0 && element.clientHeight > 0 && fitAddon.proposeDimensions();
+    if (!size || Number.isNaN(size.cols) || Number.isNaN(size.rows)) {
+      return;
+    }
+    const { cols, rows } = size;
+    if (asked === undefined) {
+      resize(cols, rows);
+    } else if (cols !== asked.cols || rows !== asked.rows) {
+      asked = { cols, rows };
+      send({ type: "resize", cols, rows });
+    }
+  }
+
+  function fitSoon() {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fit, FIT_DELAY_MS);
   }
 
   function restyleView() {
@@ -169,8 +208,6 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
   let startedAt = 0;
   let retries = 0;
   let disposed = false;
-  /** 지난 출력을 다시 그리는 동안에는 그 안의 물음에 답하지 않는다. */
-  let replaying = false;
 
   function send(request: TerminalRequest) {
     if (socket?.readyState === WebSocket.OPEN) {
@@ -181,6 +218,18 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
   const sendSize = () => send({ type: "resize", cols: term.cols, rows: term.rows });
   const notice = (text: string) => term.write(`\r\n\x1b[33m${text}\x1b[0m\r\n`);
 
+  function replay(output: string, sizes: Array<{ at: number; cols: number; rows: number }>) {
+    sizes.forEach(({ at, cols, rows }, i) => {
+      term.write("", () => resize(cols, rows));
+      term.write(output.slice(at, sizes[i + 1]?.at));
+    });
+    term.write("", () => {
+      replaying = false;
+      asked = sizes.at(-1);
+      fit();
+    });
+  }
+
   /** 연결이 끝나는 소식이면 `true` */
   function receive(message: TerminalMessage) {
     switch (message.type) {
@@ -190,8 +239,19 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
         retries = 0;
         term.reset();
         replaying = true;
-        term.write(message.replay, () => (replaying = false));
-        sendSize();
+        asked = undefined;
+        if (message.sizes === undefined) {
+          term.write(message.replay, () => {
+            replaying = false;
+            fit();
+          });
+          sendSize();
+        } else {
+          replay(message.replay, message.sizes);
+        }
+        return false;
+      case "size":
+        term.write("", () => resize(message.cols, message.rows));
         return false;
       case "data":
         term.write(message.data, () => send({ type: "ack", count: message.data.length }));
@@ -251,7 +311,7 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
       send({ type: "input", data });
     }
   });
-  term.onResize(sendSize);
+  term.onResize(() => asked === undefined && !replaying && sendSize());
   term.onTitleChange((next) => (title.value = next));
 
   /** `false` 면 셸에 보내지 않고 브라우저와 창의 단축키에 맡긴다. */
@@ -306,10 +366,11 @@ export async function createTerminalView({ id, repo, shell, launch, onEnd }: Vie
       fit();
       connect();
     },
-    fit,
+    fit: fitSoon,
     focus: () => term.focus(),
     dispose() {
       disposed = true;
+      clearTimeout(fitTimer);
       restylers.delete(restyleView);
       send({ type: "kill" });
       term.dispose();

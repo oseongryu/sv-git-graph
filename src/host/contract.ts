@@ -82,8 +82,11 @@ export type HostEvent =
 
 /** 셸 → 화면 */
 export type TerminalMessage =
-  | { type: "ready"; id: string; replay: string }
+  /** `sizes` 는 `replay` 의 `at` 번째 글자부터 셸이 쓴 크기. 크기를 알려 주지 않는 호스트는 뺀다 */
+  | { type: "ready"; id: string; replay: string; sizes?: Array<{ at: number; cols: number; rows: number }> }
   | { type: "data"; data: string }
+  /** 셸의 크기가 바뀌었다. 뒤에 오는 `data` 는 이 크기로 그린 것이다 */
+  | { type: "size"; cols: number; rows: number }
   | { type: "exit"; code: number }
   /** 다른 창이 이 셸을 이어받았다 */
   | { type: "moved" }
