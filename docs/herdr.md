@@ -43,7 +43,18 @@ herdr can keep a compatible older server running and update only the client, so 
 
 ## Worth borrowing
 
-None of these is built yet. They are in the recommended order.
+These are the six main differences and whether each is worth building here.
+
+| Difference | herdr | sv-git-graph | Decision |
+| --- | --- | --- | --- |
+| Window closed | Keeps running | Ends after 10 minutes | Build, item 1 |
+| Machine restarted | Restores the layout, and agents with an installed integration resume their conversation | You pick a session from the list to resume it | Build, item 2 |
+| Agent state | Working, blocked, done | Running, responding | Build, item 3 |
+| Interface | Inside your terminal | Separate window | Skip. A separate window is how this tool works |
+| Other machines | Several over SSH | This machine only | Skip. Use herdr alongside if you need it |
+| Server replaced on Windows | Shells end | Shells survive | Skip. Already works |
+
+The three worth building are below, in the recommended order. None is built yet.
 
 1. **Keep terminals after the window closes**: turn the 10 minute limit into a setting with a "keep running" choice. `IDLE_MS` in `server/pty-host.mjs` is the time after which a shell ends. The change is small and prevents work from being cut off by closing the window.
 2. **Reopen after a restart**: remember the open sessions and reopen them with `claude --resume`. Resuming itself already exists.
