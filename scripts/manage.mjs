@@ -21,7 +21,9 @@ const STATE_FILES = {
   "claude-trash": "fileClaudeTrash"
 };
 
-const isState = (name) => Object.hasOwn(STATE_FILES, name) || /^\w+\.json\.\d+\.tmp$/.test(name);
+const labelOf = (name) =>
+  STATE_FILES[name] ?? (/^claude-theme-[a-z-]+\.json$/.test(name) ? "fileClaudeTheme" : "fileTemporary");
+const isState = (name) => labelOf(name) !== "fileTemporary" || /^\w+\.json\.\d+\.tmp$/.test(name);
 const stateFiles = () => (existsSync(stateDir) ? readdirSync(stateDir).filter(isState) : []);
 
 /** `server.json` 의 토큰을 받아 주는 서버만 우리 것으로 본다. pid 는 다른 프로그램이 다시 쓸 수 있다. */
@@ -87,7 +89,7 @@ async function status() {
   console.log(`${t("server")}\n  ${pid === null ? t("serverOff") : t("serverOn", pid)}`);
   console.log(`${t("stateFolder")}\n  ${stateDir}`);
   for (const name of stateFiles()) {
-    console.log(`    ${name}  ${t(STATE_FILES[name] ?? "fileTemporary")}`);
+    console.log(`    ${name}  ${t(labelOf(name))}`);
   }
 }
 

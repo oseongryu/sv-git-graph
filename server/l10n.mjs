@@ -76,6 +76,7 @@ const ko = {
   fileClaudeIndex: "Claude 세션을 읽어 둔 요약",
   fileClaudeMarks: "Claude 세션의 고정 표시와 메모",
   fileClaudeTrash: "Claude 세션 휴지통 (지우면 되살릴 수 없음)",
+  fileClaudeTheme: "밝기를 맞춰 Claude 를 띄울 때 넘기는 테마",
   fileTemporary: "임시 파일"
 };
 
@@ -156,6 +157,7 @@ const en = {
   fileClaudeIndex: "Summaries read from Claude sessions",
   fileClaudeMarks: "Pins and notes of Claude sessions",
   fileClaudeTrash: "Trash of Claude sessions (cannot be restored once deleted)",
+  fileClaudeTheme: "Theme passed to Claude to match the terminal",
   fileTemporary: "Temporary file"
 };
 

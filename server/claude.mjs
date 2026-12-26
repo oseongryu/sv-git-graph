@@ -897,13 +897,31 @@ function asFresh(project, fresh) {
   return { words: ["--session-id", id], claude: { project, session: id } };
 }
 
+const SCHEMES = ["light", "dark"];
+
+/** 터미널의 밝기와 어긋나는 Claude 테마를 덮는 명령 끝. 어긋나지 않거나 모르는 테마면 빈 배열 */
+async function asScheme(scheme) {
+  const { theme: chosen = "dark" } = await readSettings();
+  const [, side, kind = ""] = /^(dark|light|auto)(-[a-z]+)?$/.exec(chosen) ?? [];
+  // 윈도우 콘솔은 터미널이 답한 바탕색을 넘겨 주지 않아 auto 가 어두운 쪽으로 뜬다
+  const shown = side === "auto" && process.platform === "win32" ? "dark" : side;
+  if (!SCHEMES.includes(scheme) || !SCHEMES.includes(shown) || shown === scheme) {
+    return [];
+  }
+  const theme = `${scheme}${side === "auto" ? "" : kind}`;
+  const file = `claude-theme-${theme}.json`;
+  writeJson(file, { theme });
+  return ["--settings", path.join(stateDir, file)];
+}
+
 /**
  * 세션을 다시 여는 명령과 폴더. `session` 이 없으면 그 프로젝트에서 새 세션을 연다.
  * 세션을 시작한 폴더가 없어졌으면 남아 있는 가장 가까운 윗폴더에서 연다.
  * `folder` 가 있으면 그 폴더에서 새 세션을 연다. `plain` 이면 Claude 없이 셸만 띄운다. 화면이 보낸 `run` 이 섞이지 않게 `run` 은 없어도 `undefined` 로 돌려준다.
  * `fresh` 는 새 세션이나 갈래가 쓸 id 다. 있으면 터미널이 처음부터 제 세션을 안다.
+ * `scheme` 은 띄울 터미널의 밝기(`light`·`dark`)다.
  */
-export async function claudeLaunch({ project, session, fork, plain, folder, fresh }) {
+export async function claudeLaunch({ project, session, fork, plain, folder, fresh, scheme }) {
   if (plain === "1" || plain === true) {
     const { projects } = project ? await claudeIndex() : { projects: [] };
     const repo = nearest(projects.find((each) => each.name === project)?.path ?? os.homedir());
@@ -912,7 +930,8 @@ export async function claudeLaunch({ project, session, fork, plain, folder, fres
   if (folder !== undefined && folder !== "") {
     const found = claudeFolder({ path: folder });
     const { words, claude } = asFresh(found.project, fresh);
-    return { repo: found.path, run: ["claude", ...words], label: found.label, claude };
+    const run = ["claude", ...words, ...(await asScheme(scheme))];
+    return { repo: found.path, run, label: found.label, claude };
   }
   if (session === undefined || session === "") {
     const { projects } = await claudeIndex();
@@ -921,7 +940,8 @@ export async function claudeLaunch({ project, session, fork, plain, folder, fres
       throw new Error(t("claudeUnknownSession"));
     }
     const { words, claude } = asFresh(project, fresh);
-    return { repo: nearest(known), run: ["claude", ...words], label: path.basename(known), claude };
+    const run = ["claude", ...words, ...(await asScheme(scheme))];
+    return { repo: nearest(known), run, label: path.basename(known), claude };
   }
   const { id, base } = checkTarget({ project, id: session });
   const { state } = await digest(project, id).catch(() => {
@@ -933,9 +953,10 @@ export async function claudeLaunch({ project, session, fork, plain, folder, fres
   }
   const cwd = state.cwds.find((each) => folderOf(each) === project.toLowerCase()) ?? state.cwds[0];
   const copy = forked ? asFresh(project, fresh) : null;
+  const branch = copy === null ? [] : ["--fork-session", ...copy.words];
   return {
     repo: nearest(cwd ?? os.homedir()),
-    run: ["claude", "--resume", id, ...(copy === null ? [] : ["--fork-session", ...copy.words])],
+    run: ["claude", "--resume", id, ...branch, ...(await asScheme(scheme))],
     label: labelOf(project, id),
     claude: copy === null ? { project, session: id } : copy.claude
   };

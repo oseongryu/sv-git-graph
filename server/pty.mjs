@@ -105,14 +105,17 @@ export function shellEnv() {
 }
 
 /** 셸을 띄우며 명령 하나를 돌리고, 명령이 끝나면 셸이 남는다. `words` 는 따옴표가 필요 없는 낱말만 온다 */
+const quoted = (words, escaped) =>
+  words.map((word) => (/^[\w+=:./-]+$/.test(word) ? word : `'${word.replaceAll("'", escaped)}'`)).join(" ");
+
 export function runArgs({ id, file, args }, words) {
-  const line = words.join(" ");
+  const line = quoted(words, "'\\''");
   switch (id) {
     case "bash":
       return ["--login", "-i", "-c", `${line}; exec bash -i`];
     case "pwsh":
     case "powershell":
-      return [...args, "-NoExit", "-Command", line];
+      return [...args, "-NoExit", "-Command", quoted(words, "''")];
     case "cmd":
       return ["/K", ...words];
     default:

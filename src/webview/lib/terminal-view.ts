@@ -74,7 +74,8 @@ const LIGHT = {
 };
 
 const rootStyle = () => getComputedStyle(document.documentElement);
-const theme = () => (rootStyle().colorScheme === "light" ? LIGHT : DARK);
+const light = () => rootStyle().colorScheme === "light";
+const theme = () => (light() ? LIGHT : DARK);
 const fontSize = () => Number(preferences.terminalFontSize.value);
 
 export const shells = () => hostInit().terminal?.shells ?? [];
@@ -278,7 +279,9 @@ export async function createTerminalView({
   function connect() {
     const size = { cols: String(term.cols), rows: String(term.rows) };
     const current = openTerminalSocket(
-      id === undefined ? { repo, shell, ...launch, ...size } : { id }
+      id === undefined
+        ? { repo, shell, ...launch, ...size, scheme: light() ? "light" : "dark" }
+        : { id }
     );
     let ended = false;
     socket = current;
