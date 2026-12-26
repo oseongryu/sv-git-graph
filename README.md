@@ -109,6 +109,8 @@ npm run claude                   # in this repository
 
 The speech bubble button on the toolbar of the graph window opens it too.
 
+[docs/herdr.md](docs/herdr.md) compares the structure with herdr, a similar tool, and lists features worth borrowing.
+
 | Area | What you can do |
 | --- | --- |
 | Views | All, pinned, running, interrupted (ended in the middle of a response or a tool run) and per project. Search titles, prompts, folders and notes; sort by recent activity, size or name |
