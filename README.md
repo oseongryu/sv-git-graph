@@ -101,7 +101,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 | --- | --- |
 | Views | All, pinned, running, interrupted (ended in the middle of a response or a tool run) and per project. Search titles, prompts, folders and notes; sort by recent activity, size or name |
 | Details | Title, folder and branch, period, model, compactions, size breakdown, the recap, the prompts a person typed, the last response |
-| Resume | `claude --resume` in a terminal of this window, a fork (`--fork-session`), an external terminal, copy the command, or a new session in the project folder. The terminal opens as a tab or docks below the session list |
+| Resume | `claude --resume` in a terminal of this window, a fork (`--fork-session`), an external terminal, copy the command, or a new session in a folder you pick. The terminal opens as a tab or docks below the session list |
 | Keep | Pin, note, rename, change the retention period |
 | Clean up | Expiring soon, cleanup candidates (no prompt, a folder left without a transcript, a working folder that is gone) and subagent logs. Move whole sessions, or only subagent logs and tool output, to the trash |
 | Trash | Restore, delete permanently, empty |
@@ -112,6 +112,9 @@ The speech bubble button on the toolbar of the graph window opens it too.
 - Transcripts are never rewritten. Renaming appends the same `custom-title` line as `/rename` in Claude Code, so the name also shows in `/resume` and works with `claude --resume <name>`.
 - A session that runs elsewhere cannot be moved, renamed or resumed. A session that ended cannot be moved to the trash for a minute after its last write, because it may still run somewhere the list of running sessions does not show.
 - Pins and notes are kept in `claude-sessions.json` and the parsed summaries in `claude-index.json`, both in the state folder. Nothing is added to the files of Claude Code.
+- Click a group title in the list on the left (Views, Clean up, Projects) to fold or unfold it. The leftmost toolbar button, the close button in the panel header or Ctrl+B hides the whole list. While it is hidden, a "View" dropdown in the toolbar picks the view or the project.
+- `+` in the toolbar starts a new session. While you view a project it starts in that folder, and the arrow next to it picks another one. Otherwise it lists the 12 most recent folders that have sessions, and "Another folder…", where you type a path. `~` is your home folder.
+- The "Session" dropdown at the right of the terminal tabs finds a session and resumes it even while the terminal covers the list. A session already open in this window switches to its tab. Sessions that run elsewhere are not listed.
 - You can open several terminals. Resuming opens one tab per session; `+` or Ctrl+Shift+` opens one more default shell without Claude, and the arrow next to `+` lets you pick the shell. The shell starts in the folder of the terminal you are looking at; with no terminal in view, in the folder of the selected session or of the project you are viewing, and otherwise in your home folder. If the folder was deleted, it starts in the nearest parent that still exists.
 - Closing a terminal tab ends the Claude in it. A tab with only a shell closes without asking. If you only close the window, you can open it again within 10 minutes and continue. While the terminal has focus, Ctrl+1 goes to the session list and Ctrl+2 onwards to the terminal tabs.
 - The settings button at the right end of the toolbar or Ctrl+, opens the settings tab. With "Terminal location" set to "Tab" a terminal fills the window as a tab; with "Bottom" it docks below the session list and both stay visible. Open terminals carry on when you change the location. The tab bar appears only while there is a terminal tab or the settings tab.
@@ -124,6 +127,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 | --- | --- |
 | Ctrl+F | Search |
 | Ctrl+R | Refresh |
+| Ctrl+B | Toggle the list on the left |
 | Ctrl+, | Settings |
 | Ctrl+` | Show, focus or hide the terminal |
 | Ctrl+Shift+` | New terminal |
@@ -136,7 +140,7 @@ The speech bubble button on the toolbar of the graph window opens it too.
 
 Open them with the button at the right end of the toolbar or Ctrl+,. You can search, see which settings differ from the default, and reset them one by one or all at once. The local window stores them in `preferences.json` in the state folder.
 
-They cover the tools for comparing and opening files, preview, columns, date format, details, source control, the terminal, theme, language and window position. The font size (11 to 16px, 13px by default) applies to everything but the terminal, which has its own (10 to 20px); rows and buttons keep their height. Tools, theme, language and window settings appear only in the local window. The settings tab of the Claude sessions window shows the terminal group and the appearance and window group with the same items as the graph window, with "Terminal location" (Tab or Bottom, Tab by default) added to the terminal group.
+They cover the tools for comparing and opening files, preview, columns, date format, details, source control, the terminal, theme, language and window position. The font size (11 to 16px, 13px by default) applies to everything but the terminal, which has its own (10 to 20px); rows and buttons keep their height. Tools, theme, language and window settings appear only in the local window. The settings tab of the Claude sessions window starts with a sessions group: the disk space taken by sessions and the trash, the retention period after which Claude Code deletes sessions by itself (`cleanupPeriodDays`), and whether the list on the left is shown. Below it are the terminal group and the appearance and window group with the same items as the graph window, with "Terminal location" (Tab or Bottom, Tab by default) added to the terminal group.
 
 VS Code, Cursor and JetBrains IDEs are found automatically. For another program, enter the path of its executable. On macOS that is not the `.app` itself but `Contents/MacOS/<name>` inside it, or a command such as `/usr/bin/opendiff`. The program is started with the old and the new file as arguments.
 

@@ -62,6 +62,9 @@ export type Preferences = {
   windowBrowser: string;
   /** Claude 세션 화면의 왼쪽 목록 너비. 픽셀 */
   claudeSidebarWidth: number;
+  claudeSidebarOpen: boolean;
+  /** Claude 세션 화면의 왼쪽 목록에서 접어 둔 묶음. 쉼표로 잇는다 */
+  claudeClosedGroups: string;
   /** Claude 세션 화면에서 상세가 차지하는 비율 */
   claudeDetailWidth: number;
   claudeSort: ClaudeSort;

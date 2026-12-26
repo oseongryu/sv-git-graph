@@ -121,6 +121,8 @@ type TerminalFrameProps = {
   active: TerminalView | null;
   /** 아래에 붙었을 때의 탭들 */
   tabs: ComponentChildren;
+  /** 아래에 붙었을 때 크게·숨기기 단추 앞에 더 두는 것 */
+  tools?: ComponentChildren;
 };
 
 /**
@@ -139,7 +141,8 @@ export function TerminalFrame({
   onNew,
   views,
   active,
-  tabs
+  tabs,
+  tools
 }: TerminalFrameProps) {
   const docked = place === "bottom" && !full;
 
@@ -171,9 +174,10 @@ export function TerminalFrame({
           <div role="tablist" class={`${TAB_LIST_CLASS} min-w-0`} onWheel={scrollTabs}>
             {tabs}
           </div>
-          <span class="flex min-w-24 grow items-center gap-0.5 border-b border-line-soft px-1.5">
+          <span class="flex shrink-0 grow items-center gap-0.5 border-b border-line-soft px-1.5">
             <NewTerminalTools onNew={onNew} />
             <span class="grow" />
+            {tools}
             <IconButton
               title={full ? window.l10n.terminalRestore : window.l10n.terminalMaximize}
               onClick={onToggleFull}

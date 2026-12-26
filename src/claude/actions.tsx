@@ -1,6 +1,7 @@
 import { host } from "@/host/transport";
 import {
   openContextMenu,
+  openErrorDialog,
   openFormDialog,
   openInfoDialog,
   openMenuBelow
@@ -12,11 +13,22 @@ import type { TrashEntry, TrashKind } from "./api";
 import { call } from "./api";
 import { fill, formatBytes } from "./format";
 import type { Row } from "./store";
-import { checkedIds, focusedId, index, openHere, reload, report } from "./store";
+import {
+  activeProjects,
+  checkedIds,
+  focusedId,
+  index,
+  openHere,
+  projectLabel,
+  projectPath,
+  reload,
+  report
+} from "./store";
 import { text } from "./strings";
 import { canOpenTerminal, openInTerminal, selectTab, tabs } from "./terminals";
 
-const KEEP_CHOICES = [90, 180, 365, 3650];
+export const KEEP_CHOICES = [90, 180, 365, 3650];
+const MENU_PROJECTS = 12;
 
 /** 끝나면 성공하든 실패하든 목록을 다시 읽는다 */
 async function run<T>(task: () => Promise<T>) {
@@ -153,32 +165,9 @@ export function renameSession(row: Row) {
   });
 }
 
-export function changeKeepDays() {
-  const data = index.value;
-  if (data === null) {
-    return;
-  }
-  const t = text();
-  const current = data.keepDaysSet ? data.keepDays : null;
-  const days = [...new Set([...KEEP_CHOICES, ...(current === null ? [] : [current])])].sort((a, b) => a - b);
-  openFormDialog({
-    message: t.keepDaysMessage,
-    inputs: [
-      {
-        kind: "select",
-        value: current === null ? "" : String(current),
-        options: [
-          { label: t.keepDaysDefault, value: "" },
-          ...days.map((each) => ({ label: fill(t.keepDaysOption, each), value: String(each) }))
-        ]
-      }
-    ],
-    action: t.save,
-    source: null,
-    onSubmit: ([chosen]) =>
-      void run(() => call("keepDays", { days: chosen === "" ? null : Number(chosen) }))
-  });
-}
+/** 빈 글자면 Claude Code 의 기본값으로 돌린다 */
+export const setKeepDays = (days: string) =>
+  void run(() => call("keepDays", { days: days === "" ? null : Number(days) }));
 
 export const resumeCommand = (row: Row) =>
   `${row.cwd === null ? "" : `cd "${row.cwd}"; `}claude --resume ${row.id}`;
@@ -212,6 +201,47 @@ export function newSession(project: string, label: string) {
   } else {
     void run(() => call("external", { project }));
   }
+}
+
+async function newSessionIn(folder: string) {
+  const found = await call("folder", { path: folder }).catch((error: unknown) => {
+    openErrorDialog(error instanceof Error ? error.message : String(error));
+    return undefined;
+  });
+  if (found === undefined) {
+    return;
+  }
+  if (canOpenTerminal()) {
+    await openInTerminal(found.project, null, found.label, false, found.path);
+  } else {
+    await run(() => call("external", { project: found.project, folder: found.path }));
+  }
+}
+
+function askFolder() {
+  const t = text();
+  openFormDialog({
+    message: t.folderMessage,
+    inputs: [{ kind: "text", value: `${index.value?.userHome ?? "~"}/` }],
+    action: t.open,
+    source: null,
+    onSubmit: ([folder]) => void newSessionIn(folder)
+  });
+}
+
+/** 세션이 있던 폴더 가운데 최근 것들과, 경로를 적어 여는 항목 */
+export function newSessionMenu(): Array<ContextMenuEntry> {
+  return [
+    ...activeProjects.value
+      .filter((project) => project.path !== null && project.exists !== false)
+      .slice(0, MENU_PROJECTS)
+      .map((project) => ({
+        title: projectPath(project),
+        onClick: () => newSession(project.name, projectLabel(project))
+      })),
+    null,
+    { title: text().otherFolder, onClick: askFolder }
+  ];
 }
 
 export const canResume = (row: Row) => !row.orphan && isIdle(row);

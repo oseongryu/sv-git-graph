@@ -12,11 +12,13 @@ import {
   bulkMenu,
   dropParts,
   newSession,
+  newSessionMenu,
   resume,
   rowMenu,
   setPinned,
   setSort,
   showMenu,
+  showMenuBelow,
   titleOf,
   trashSessions
 } from "../actions";
@@ -27,10 +29,11 @@ import {
   checkedIds,
   focusedId,
   index,
+  projectLabel,
   query,
   rows,
   sizeOf,
-  view,
+  viewedProject,
   visible
 } from "../store";
 import { text } from "../strings";
@@ -219,9 +222,10 @@ export function ListTools() {
   const search = useRef<HTMLInputElement>(null);
   const picked = list.filter((row) => checkedIds.value.has(row.id)).length;
   const labels = { recent: t.sortRecent, size: t.sortSize, name: t.sortName };
-  const project = view.value.startsWith("project:")
-    ? index.value?.projects.find((each) => `project:${each.name}` === view.value)
-    : undefined;
+  const project = index.value?.projects.find((each) => each.name === viewedProject());
+  const here = project !== undefined && project.exists !== false ? project : undefined;
+  const pick = (event: MouseEvent & { currentTarget: HTMLElement }) =>
+    showMenuBelow(event, "new-session", newSessionMenu());
 
   useEffect(() => {
     const focusSearch = () => search.current?.focus();
@@ -272,14 +276,21 @@ export function ListTools() {
           }
         }}
       />
-      {project !== undefined && project.exists !== false && (
+      <span class="flex shrink-0 items-center gap-0.5">
         <IconButton
-          title={t.newSession}
-          onClick={() => newSession(project.name, splitPath(project.path ?? project.name).name)}
+          title={here === undefined ? t.newSessionAny : t.newSession}
+          onClick={(event) =>
+            here === undefined ? pick(event) : newSession(here.name, projectLabel(here))
+          }
         >
           <LineIcon name="add" />
         </IconButton>
-      )}
+        {here !== undefined && (
+          <IconButton title={t.newSessionElsewhere} onClick={pick}>
+            <LineIcon name="down" class="size-3" />
+          </IconButton>
+        )}
+      </span>
     </>
   );
 }

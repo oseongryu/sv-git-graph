@@ -79,14 +79,27 @@ type Launch = {
   label: string;
   fork?: boolean;
   plain?: boolean;
+  /** 새 세션을 열 폴더. 프로젝트를 아직 모르는 곳이다 */
+  folder?: string;
 };
 
-async function add({ id, repo, shell, project, session, label, fork = false, plain = false }: Launch) {
+async function add({
+  id,
+  repo,
+  shell,
+  project,
+  session,
+  label,
+  fork = false,
+  plain = false,
+  folder
+}: Launch) {
   const launch = {
     project,
     ...(session !== null && { session }),
     ...(fork && { fork: "1" }),
-    ...(plain && { plain: "1" })
+    ...(plain && { plain: "1" }),
+    ...(folder !== undefined && { folder })
   };
   const view: TerminalView = await createTerminalView({
     repo,
@@ -207,7 +220,8 @@ export async function openInTerminal(
   project: string,
   session: string | null,
   label: string,
-  fork = false
+  fork = false,
+  folder?: string
 ) {
   const open = fork || session === null ? undefined : tabs.value.find((tab) => tab.session === session);
   if (open !== undefined) {
@@ -215,7 +229,15 @@ export async function openInTerminal(
     return;
   }
   try {
-    await add({ repo: "", shell: defaultShell(), project, session, label, fork });
+    await add({
+      repo: "",
+      shell: defaultShell(),
+      project,
+      session,
+      label,
+      fork,
+      ...(folder !== undefined && { folder })
+    });
     requestAnimationFrame(() => activeTab.value?.view.focus());
   } catch (error) {
     report(error);

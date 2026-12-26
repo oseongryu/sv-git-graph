@@ -15,11 +15,17 @@ type DropdownProps = {
   onChange: (values: Array<string>) => void;
   /** 여러 개를 고를 수 있다. 하나도 고르지 않은 상태의 이름이며 목록 맨 위에 놓인다. */
   allLabel?: string;
+  /** 고른 것이 없을 때 단추에 보이는 글자 */
+  placeholder?: string;
   class?: string;
   disabled?: boolean;
 };
 
 const ALL = "";
+/** 목록의 가장 큰 크기. `max-h-96`, `max-w-96` 과 같다 */
+const MAX_SIZE = 384;
+const MIN_ROOM = 200;
+const EDGE = 8;
 
 export function Dropdown({
   label,
@@ -27,12 +33,14 @@ export function Dropdown({
   values,
   onChange,
   allLabel,
+  placeholder,
   class: className,
   disabled = false
 }: DropdownProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [place, setPlace] = useState({ up: false, right: false, room: MAX_SIZE });
 
   const open = expanded && !disabled;
   const multiple = allLabel !== undefined;
@@ -83,6 +91,15 @@ export function Dropdown({
       setExpanded(false);
       return;
     }
+    const box = triggerRef.current!.getBoundingClientRect();
+    const below = window.innerHeight - box.bottom - EDGE;
+    const above = box.top - EDGE;
+    const up = below < MIN_ROOM && above > below;
+    setPlace({
+      up,
+      right: box.left + MAX_SIZE > window.innerWidth && box.right >= MAX_SIZE,
+      room: Math.min(MAX_SIZE, up ? above : below)
+    });
     setQuery("");
     setActiveIndex(
       Math.max(
@@ -179,15 +196,23 @@ export function Dropdown({
           onClick={toggle}
           onKeyDown={onTriggerKeyDown}
         >
-          <span id={valueId} class="min-w-0 flex-1 truncate text-left">
-            {text}
+          <span
+            id={valueId}
+            class={`min-w-0 flex-1 truncate text-left ${text === "" ? "text-muted" : ""}`}
+          >
+            {text === "" ? placeholder : text}
           </span>
           <Icon class="shrink-0">
             <path d="M7.976 10.072L12.333 5.715L12.953 6.333L8.284 11H7.666L3 6.333L3.619 5.715L7.976 10.072Z" />
           </Icon>
         </button>
         {open && (
-          <div class="absolute top-full left-0 z-10 mt-1 flex max-h-96 w-max min-w-full max-w-96 flex-col rounded-md border border-line bg-menu text-menu-fg shadow-md">
+          <div
+            class={`absolute z-10 flex w-max min-w-full max-w-96 flex-col rounded-md border border-line bg-menu text-menu-fg shadow-md ${
+              place.up ? "bottom-full mb-1" : "top-full mt-1"
+            } ${place.right ? "right-0" : "left-0"}`}
+            style={`max-height: ${place.room}px`}
+          >
             <input
               ref={inputRef}
               type="text"

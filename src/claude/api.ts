@@ -96,7 +96,12 @@ type Methods = {
   /** `null` 이면 Claude Code 의 기본값으로 돌린다 */
   keepDays: { params: { days: number | null }; result: boolean };
   /** `session` 이 없으면 그 프로젝트에서 새 세션을 연다 */
-  external: { params: { project: string; session?: string; fork?: boolean }; result: boolean };
+  external: {
+    params: { project: string; session?: string; fork?: boolean; folder?: string };
+    result: boolean;
+  };
+  /** 적어 넣은 경로를 폴더로 확인한다. `~` 는 홈 폴더다. 폴더가 아니면 던진다 */
+  folder: { params: { path: string }; result: { path: string; project: string; label: string } };
 };
 
 export type ClaudeEvent =

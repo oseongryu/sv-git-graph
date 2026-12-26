@@ -1,10 +1,11 @@
 import { computed, signal } from "@preact/signals";
 
-import { preferences } from "@/webview/lib/preferences";
+import { preferences, savePreferences } from "@/webview/lib/preferences";
 import { hostError } from "@/webview/lib/stores";
 
 import type { Index, Project, Session } from "./api";
 import { call } from "./api";
+import { splitPath, tilde } from "./format";
 
 const DAY_MS = 86_400_000;
 /** 이 날수 안에 지워질 세션을 따로 모아 보인다 */
@@ -86,6 +87,27 @@ export const projectView = (name: string) => PROJECT + name;
 /** 프로젝트를 보고 있지 않으면 빈 글자다 */
 export const viewedProject = () =>
   view.value.startsWith(PROJECT) ? view.value.slice(PROJECT.length) : "";
+
+/** 세션이 있는 프로젝트. 최근에 쓴 것부터 */
+export const activeProjects = computed(() => {
+  const latest = new Map<string, number>();
+  for (const row of rows.value) {
+    latest.set(row.project, Math.max(latest.get(row.project) ?? 0, row.endedAt));
+  }
+  return (index.value?.projects ?? [])
+    .filter((project) => latest.has(project.name))
+    .sort((a, b) => latest.get(b.name)! - latest.get(a.name)!);
+});
+
+/** 홈 폴더 아래면 `~` 로 줄인 경로. 폴더를 모르면 프로젝트 이름이다 */
+export const projectPath = (project: Project) =>
+  project.path === null ? project.name : tilde(project.path, index.value?.userHome ?? "");
+
+export const projectLabel = (project: Project) =>
+  project.path === null ? project.name : splitPath(projectPath(project)).name;
+
+export const toggleSidebar = () =>
+  savePreferences({ claudeSidebarOpen: !preferences.claudeSidebarOpen.value });
 
 function inView(name: string, row: Row) {
   return name.startsWith(PROJECT)

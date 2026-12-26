@@ -43,6 +43,8 @@ const DEFAULTS: Preferences = {
   windowSize: "80",
   windowBrowser: "",
   claudeSidebarWidth: 240,
+  claudeSidebarOpen: true,
+  claudeClosedGroups: "",
   claudeDetailWidth: 0.42,
   claudeSort: "recent",
   claudeTerminalPlace: "tab",

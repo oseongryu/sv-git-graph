@@ -11,6 +11,7 @@ import { browsers } from "./browser.mjs";
 import {
   claudeErase,
   claudeExternal,
+  claudeFolder,
   claudeIndex,
   claudeKeepDays,
   claudeLaunch,
@@ -262,7 +263,8 @@ const claudeMethods = {
   rename: (_, params) => claudeRename(params),
   mark: (_, params) => claudeMark(params),
   keepDays: (_, params) => claudeKeepDays(params),
-  external: (_, params) => claudeExternal(params)
+  external: (_, params) => claudeExternal(params),
+  folder: (_, params) => claudeFolder(params)
 };
 
 function isToken(value) {
@@ -395,7 +397,7 @@ function onUpgrade(request, socket, head) {
   if (!allowed) {
     socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
   } else if (options.id === undefined && root.claude) {
-    // 화면이 고르는 것은 세션뿐이다. 폴더와 명령은 여기서 정한다
+    // 화면이 고르는 것은 세션과 새 세션의 폴더뿐이다. 명령은 여기서 정한다
     claudeLaunch(options).then(
       (launch) => acceptTerminal(root.path, { ...options, ...launch }, request, socket, head),
       (error) => refuseTerminal(request, socket, head, error.message)

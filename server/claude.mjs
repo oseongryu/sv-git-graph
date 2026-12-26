@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, watch } from "node:fs";
+import { existsSync, statSync, watch } from "node:fs";
 import {
   appendFile,
   cp,
@@ -870,24 +870,48 @@ function nearest(directory) {
   return existsSync(folder) ? folder : os.homedir();
 }
 
+/** 화면이 적어 보낸 경로를 폴더로 확인한다. `project` 는 Claude Code 가 그 폴더의 세션을 두는 이름이다 */
+export function claudeFolder({ path: given }) {
+  const typed = typeof given === "string" ? given.trim() : "";
+  const full = /^~(?=$|[\\/])/.test(typed) ? path.join(os.homedir(), typed.slice(1)) : typed;
+  if (!path.isAbsolute(full) || !statSync(full, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(t("claudeNoFolder", typed));
+  }
+  const folder = path.resolve(full);
+  return {
+    path: folder,
+    project: folder.replace(/[^a-zA-Z0-9]/g, "-"),
+    label: path.basename(folder) || folder
+  };
+}
+
 /**
  * 세션을 다시 여는 명령과 폴더. `session` 이 없으면 그 프로젝트에서 새 세션을 연다.
  * 세션을 시작한 폴더가 없어졌으면 남아 있는 가장 가까운 윗폴더에서 연다.
- * `plain` 이면 Claude 없이 셸만 띄운다. 화면이 보낸 `run` 이 섞이지 않게 `run` 은 없어도 `undefined` 로 돌려준다.
+ * `folder` 가 있으면 그 폴더에서 새 세션을 연다. `plain` 이면 Claude 없이 셸만 띄운다. 화면이 보낸 `run` 이 섞이지 않게 `run` 은 없어도 `undefined` 로 돌려준다.
  */
-export async function claudeLaunch({ project, session, fork, plain }) {
+export async function claudeLaunch({ project, session, fork, plain, folder }) {
   if (plain === "1" || plain === true) {
     const { projects } = project ? await claudeIndex() : { projects: [] };
     const repo = nearest(projects.find((each) => each.name === project)?.path ?? os.homedir());
     return { repo, run: undefined, label: path.basename(repo), claude: { project: project ?? "", plain: true } };
   }
+  if (folder !== undefined && folder !== "") {
+    const found = claudeFolder({ path: folder });
+    return {
+      repo: found.path,
+      run: ["claude"],
+      label: found.label,
+      claude: { project: found.project }
+    };
+  }
   if (session === undefined || session === "") {
     const { projects } = await claudeIndex();
-    const folder = projects.find((each) => each.name === checkProject(project))?.path;
-    if (!folder) {
+    const known = projects.find((each) => each.name === checkProject(project))?.path;
+    if (!known) {
       throw new Error(t("claudeUnknownSession"));
     }
-    return { repo: nearest(folder), run: ["claude"], label: path.basename(folder), claude: { project } };
+    return { repo: nearest(known), run: ["claude"], label: path.basename(known), claude: { project } };
   }
   const { id, base } = checkTarget({ project, id: session });
   const { state } = await digest(project, id).catch(() => {

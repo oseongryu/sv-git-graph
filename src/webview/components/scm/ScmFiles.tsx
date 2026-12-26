@@ -1,4 +1,3 @@
-import type { ComponentChildren } from "preact";
 import { useMemo, useState } from "preact/hooks";
 
 import type { ConflictFile, GitFileChange } from "@/backend/types";
@@ -6,6 +5,12 @@ import { FILE_COLOUR } from "@/webview/components/commit/FileTree";
 import { baseName } from "@/webview/components/preview/labels";
 import { IconButton } from "@/webview/components/ui/IconButton";
 import { LineIcon } from "@/webview/components/ui/LineIcon";
+import {
+  ROW_BUTTON_CLASS,
+  ROW_CLASS,
+  ROW_TOOLS_CLASS,
+  Section
+} from "@/webview/components/ui/Section";
 import { openContextMenu } from "@/webview/lib/actions";
 import { copyPathEntries } from "@/webview/lib/menus";
 import { preferences } from "@/webview/lib/preferences";
@@ -27,10 +32,7 @@ import { buildFileTree, flattenTree, listFiles } from "@/webview/utils/fileTree"
 /** 이보다 많으면 앞의 것만 그린다. 다 그리면 창이 멈춘다. */
 const MAX_ROWS = 1000;
 
-const ROW_CLASS = "group/row flex h-5.5 items-center gap-1 pr-2";
-const ROW_BUTTON_CLASS =
-  "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left whitespace-nowrap outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-focus";
-const TOOLS_CLASS = "hidden shrink-0 group-focus-within/row:flex group-hover/row:flex";
+const SCM_ROW = { "data-scm-row": true } as const;
 
 const indent = (depth: number) => `padding-left: ${8 + depth * 12}px`;
 
@@ -114,7 +116,7 @@ function FileRow({ file, staged, depth }: { file: GitFileChange; staged: boolean
       >
         <Name path={file.newFilePath} folder={preferences.fileList.value} />
       </button>
-      <span class={TOOLS_CLASS}>
+      <span class={ROW_TOOLS_CLASS}>
         {canOpenFile(file) && (
           <Tool
             icon="open"
@@ -171,7 +173,7 @@ function Rows({ nodes, staged, closed, onToggle, depth = 1 }: TreeProps) {
                 <LineIcon name={open ? "down" : "right"} class="size-3 shrink-0 text-muted" />
                 <span class="truncate">{node.name}</span>
               </button>
-              <span class={TOOLS_CLASS}>
+              <span class={ROW_TOOLS_CLASS}>
                 <StageTools files={flattenTree(node.children)} staged={staged} />
               </span>
             </div>
@@ -190,41 +192,6 @@ function Rows({ nodes, staged, closed, onToggle, depth = 1 }: TreeProps) {
         );
       })}
     </>
-  );
-}
-
-function Section({
-  title,
-  count,
-  tools,
-  children
-}: {
-  title: string;
-  count: number;
-  tools?: ComponentChildren;
-  children: ComponentChildren;
-}) {
-  const [open, setOpen] = useState(true);
-  return (
-    <section aria-label={title}>
-      <div class={`${ROW_CLASS} sticky top-0 z-1 bg-tabs hover:bg-btn-hover`}>
-        <button
-          type="button"
-          data-scm-row
-          aria-expanded={open}
-          class={`${ROW_BUTTON_CLASS} pl-1 font-semibold`}
-          onClick={() => setOpen(!open)}
-        >
-          <LineIcon name={open ? "down" : "right"} class="size-3 shrink-0" />
-          <span class="truncate">{title}</span>
-        </button>
-        <span class={TOOLS_CLASS}>{tools}</span>
-        <span class="min-w-4.5 shrink-0 rounded-full bg-btn-hover px-1.5 text-center text-xs leading-4.5">
-          {count}
-        </span>
-      </div>
-      {open && <ul class="list-none">{children}</ul>}
-    </section>
   );
 }
 
@@ -249,6 +216,7 @@ export function ChangeSection({ files, staged }: { files: Array<GitFileChange>; 
     <Section
       title={staged ? window.l10n.stagedChanges : window.l10n.unstagedChanges}
       count={files.length}
+      row={SCM_ROW}
       tools={
         staged ? (
           <Tool icon="minus" title={window.l10n.unstageAll} onClick={() => void unstageAll()} />
@@ -276,7 +244,7 @@ export function ChangeSection({ files, staged }: { files: Array<GitFileChange>; 
 
 export function ConflictSection({ files }: { files: Array<ConflictFile> }) {
   return (
-    <Section title={window.l10n.mergeChanges} count={files.length}>
+    <Section title={window.l10n.mergeChanges} count={files.length} row={SCM_ROW}>
       {files.map((file) => {
         const selected = activeTab.value?.key === conflictKey(file.path);
         return (

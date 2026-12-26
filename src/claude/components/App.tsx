@@ -17,7 +17,16 @@ import { hasCtrl, keyLabel } from "@/webview/utils/keys";
 
 import { fill } from "../format";
 import { settingGroups } from "../settings";
-import { checkedIds, focused, index, progress, reload, TRASH, view } from "../store";
+import {
+  checkedIds,
+  focused,
+  index,
+  progress,
+  reload,
+  toggleSidebar,
+  TRASH,
+  view
+} from "../store";
 import { text } from "../strings";
 import {
   activeTab,
@@ -37,6 +46,7 @@ import {
   terminalShown,
   toggleTerminal
 } from "../terminals";
+import { SessionPicker, ViewPicker } from "./Pickers";
 import { SessionDetail } from "./SessionDetail";
 import { ListTools, SessionList } from "./SessionList";
 import { Sidebar } from "./Sidebar";
@@ -54,27 +64,29 @@ function TabBar() {
   const over = covered.value;
   const settings = settingsFront.value;
   return (
-    <div
-      role="tablist"
-      class={`${TAB_LIST_CLASS} h-8.75 shrink-0 bg-tabs text-ui`}
-      onWheel={scrollTabs}
-    >
-      <HomeTab
-        active={!over && !settings}
-        icon="chat"
-        label={text().tabManage}
-        onClick={showManage}
-      />
-      {!atBottom() &&
-        tabs.value.map((tab) => (
-          <TerminalTabItem key={tab.view.key} tab={tab} active={over && activeTab.value === tab} />
-        ))}
-      {settingsOpen.value && (
-        <SettingsTab active={!over && settings} onOpen={openSettings} onClose={closeSettings} />
-      )}
-      <span class="flex grow items-center gap-0.5 border-b border-line-soft px-1.5">
+    <div class="flex h-8.75 shrink-0 bg-tabs text-ui">
+      <div role="tablist" class={`${TAB_LIST_CLASS} min-w-0`} onWheel={scrollTabs}>
+        <HomeTab
+          active={!over && !settings}
+          icon="chat"
+          label={text().tabManage}
+          onClick={showManage}
+        />
+        {!atBottom() &&
+          tabs.value.map((tab) => (
+            <TerminalTabItem key={tab.view.key} tab={tab} active={over && activeTab.value === tab} />
+          ))}
+        {settingsOpen.value && (
+          <SettingsTab active={!over && settings} onOpen={openSettings} onClose={closeSettings} />
+        )}
+      </div>
+      <span class="flex shrink-0 grow items-center gap-0.5 border-b border-line-soft px-1.5">
         {!atBottom() && canOpenTerminal() && (
-          <NewTerminalTools onNew={(shell) => void newTerminal(shell)} />
+          <>
+            <NewTerminalTools onNew={(shell) => void newTerminal(shell)} />
+            <span class="grow" />
+            <SessionPicker />
+          </>
         )}
       </span>
     </div>
@@ -109,21 +121,40 @@ function Manage() {
   const row = focused.value;
   const trash = view.value === TRASH;
   const sidebar = preferences.claudeSidebarWidth.value;
+  const shown = preferences.claudeSidebarOpen.value;
   const detail = preferences.claudeDetailWidth.value;
 
   return (
     <div class="flex h-full min-h-0">
-      <div class="relative shrink-0 border-r border-line" style={`width: ${sidebar}px`}>
-        <Sidebar />
-        <Splitter
-          axis="x"
-          edge="right"
-          onMove={(x) => (preferences.claudeSidebarWidth.value = clamp(x, SIDEBAR_MIN, SIDEBAR_MAX))}
-          onEnd={() => savePreferences({ claudeSidebarWidth: preferences.claudeSidebarWidth.value })}
-        />
-      </div>
+      {shown && (
+        <div class="relative shrink-0 border-r border-line" style={`width: ${sidebar}px`}>
+          <Sidebar />
+          <Splitter
+            axis="x"
+            edge="right"
+            onMove={(x) =>
+              (preferences.claudeSidebarWidth.value = clamp(x, SIDEBAR_MIN, SIDEBAR_MAX))
+            }
+            onEnd={() =>
+              savePreferences({ claudeSidebarWidth: preferences.claudeSidebarWidth.value })
+            }
+          />
+        </div>
+      )}
       <div class="flex min-w-0 flex-1 flex-col">
-        <Toolbar tools={<WindowTools />}>{trash ? <TrashTools /> : <ListTools />}</Toolbar>
+        <Toolbar tools={<WindowTools />}>
+          <span class="-mx-2">
+            <IconButton
+              title={keyLabel(`${t.tabManage} (Ctrl+B)`)}
+              pressed={shown}
+              onClick={toggleSidebar}
+            >
+              <LineIcon name="sidebar" />
+            </IconButton>
+          </span>
+          {!shown && <ViewPicker />}
+          {trash ? <TrashTools /> : <ListTools />}
+        </Toolbar>
         <div class="flex min-h-0 flex-1">
           {trash ? (
             <div class="min-w-0 flex-1">
@@ -193,6 +224,9 @@ function onShortcut(event: KeyboardEvent) {
     } else if (event.code === "KeyW" && settings) {
       event.preventDefault();
       closeSettings();
+    } else if (event.code === "KeyB" && !inTerminal) {
+      event.preventDefault();
+      toggleSidebar();
     } else if (event.code === "KeyR" && !inTerminal) {
       event.preventDefault();
       void reload();

@@ -17,6 +17,7 @@ import {
   terminalShown,
   toggleFull
 } from "../terminals";
+import { SessionPicker } from "./Pickers";
 
 function askClose(tab: TerminalTab) {
   const t = text();
@@ -79,6 +80,7 @@ export function TerminalPanel() {
       tabs={tabs.value.map((tab) => (
         <TerminalTabItem key={tab.view.key} tab={tab} active={tab === active} />
       ))}
+      tools={<SessionPicker />}
     />
   );
 }

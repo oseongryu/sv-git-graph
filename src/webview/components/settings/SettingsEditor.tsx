@@ -69,6 +69,21 @@ function Control({ item, id }: { item: SettingItem; id: string }) {
           {window.l10n.windowFixAgain}
         </Button>
       );
+    case "pick":
+      return (
+        <Select
+          id={id}
+          value={item.value}
+          options={item.options.map(([value, label]) => ({ value, label }))}
+          onChange={item.onChange}
+        />
+      );
+    case "info":
+      return (
+        <output id={id} class="tabular-nums">
+          {item.value}
+        </output>
+      );
     default:
       return null;
   }
@@ -81,7 +96,7 @@ function Setting({ item, group }: { item: SettingItem; group: SettingGroup }) {
 
   return (
     <div
-      data-setting={keys[0]}
+      data-setting={keys[0] ?? ("id" in item ? item.id : undefined)}
       class={`group/setting flex flex-col gap-1.5 border-l-2 py-2.5 pr-2 pl-3 focus-within:bg-btn hover:bg-btn ${
         modified ? "border-focus" : "border-transparent"
       }`}
@@ -119,7 +134,7 @@ function Setting({ item, group }: { item: SettingItem; group: SettingGroup }) {
       ) : (
         <>
           {item.note !== undefined && <p class="text-muted">{item.note}</p>}
-          <div class={item.kind === "text" ? "max-w-xl" : "max-w-xs"}>
+          <div class={item.kind === "text" || item.kind === "info" ? "max-w-xl" : "max-w-xs"}>
             <Control item={item} id={id} />
           </div>
         </>
