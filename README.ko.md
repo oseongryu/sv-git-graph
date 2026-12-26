@@ -25,6 +25,16 @@ npm run cleanup                  # 지울 것 미리 보기, `-- --yes` 를 붙�
 
 Node.js 20 이상, git, Edge 나 Chrome 이 필요하다.
 
+### 갱신
+
+```bash
+git pull
+npm install                      # package.json 이 바뀌었을 때만
+npm run build                    # src/ 나 build.mjs 를 직접 고쳤을 때만. 받은 dist/ 는 이미 빌드된 것이다
+```
+
+그다음 열린 창을 닫고 다시 열면 새 코드로 서버가 뜬다. 창에서 Ctrl+R 을 누르면 화면만 바뀌고 서버는 이전 코드로 남는다.
+
 ### 운영체제
 
 | | 윈도우 | 맥 |

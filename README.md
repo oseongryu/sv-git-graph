@@ -29,6 +29,16 @@ In IntelliJ, `Tools > External Tools > Git Graph` opens the current project. See
 
 Opening a repository shows that repository. Opening a parent folder shows every repository up to two levels below it. The server listens on a random `localhost` port only and exits 10 minutes after the last window is closed.
 
+### Updating
+
+```bash
+git pull
+npm install                      # only when package.json changed
+npm run build                    # only when you edited src/ or build.mjs; the dist/ you pull is already built
+```
+
+Then close the open windows and open them again, which starts a server with the new code. Ctrl+R in a window refreshes only the page and leaves the old server running.
+
 ### Platforms
 
 | | Windows | macOS |
